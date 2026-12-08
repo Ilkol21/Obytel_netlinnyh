@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Обитель нетлінних</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ruslan+Display&family=Literata:opsz,wght@7..72,400;7..72,600&family=Caveat:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+/* VOICE occasion: хорор-браузер, тихий і тривожний, світ, що «дихає»
+   IDEA рукописна книга з шафи + особисті речі художника: телефон, картини, люди, слідча дошка
+   PICTURE вхід — сторінка-загадка; обкладинка — стіл із книгою, свічкою, ключами; далі ілюстрація кожної сцени
+   COLOUR нічний синьо-чорний, кістяний текст, кривавий червоний, місячний сіро-блакитний, папір для записок
+   TYPE Ruslan Display для назв, Literata для тексту, Caveat для рукопису
+   LAYOUT одна колонка до 760px, вкладки світу під шапкою; на телефоні вкладки гортаються вбік */
+:root{color-scheme:dark;--bg:#0b0c11;--panel:#13151d;--line:#262a36;--ink:#e9e3d7;--dim:#9a96a0;--red:#c3141b;--moon:#8fa3b8;--paper:#e8dcc4;--pink:#2a1215}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 "Literata",Georgia,serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.gate{max-width:640px;margin:0 auto;padding:clamp(28px,7vh,70px) max(16px,4vw) 40px}
+.page{background:var(--paper);color:#2a2520;border-radius:6px;padding:30px clamp(20px,5vw,44px);box-shadow:0 30px 80px rgba(0,0,0,.7);position:relative}
+.page h2{font:700 34px/1.1 "Caveat",cursive;margin:0 0 8px}
+.page .hint{font:italic 16px/1.4 "Literata",serif;color:#6c5f50;margin:0 0 18px}
+.page .ln{font:26px/1.45 "Caveat",cursive;margin:0}
+.page .ln:last-of-type{color:var(--red)}
+.page .ln i{font-style:normal}
+.page.reveal .ln i{color:var(--red);font-weight:700;font-size:1.25em}
+.code{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.code input{flex:1 1 180px;min-height:48px;font-size:18px;padding:0 14px;border-radius:10px;border:1px solid #b9a98d;background:#f4ead6;color:#2a2520}
+.code button,.big{min-height:48px;padding:0 20px;border-radius:10px;border:1px solid var(--red);background:var(--red);color:#fff;font-weight:600}
+.err{color:var(--red);font-size:15px;min-height:22px;margin:8px 0 0}
+.cover{max-width:860px;margin:0 auto;padding:24px max(16px,4vw) 40px}
+.cover .fig{position:relative;aspect-ratio:16/10;border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+.cover .fig svg{position:absolute;inset:0;width:100%;height:100%}
+.cover h2{font:clamp(30px,6vw,46px)/1.05 "Ruslan Display",serif;margin:22px 0 6px}
+.cover p{color:#cfc8bb;margin:0 0 18px;max-width:60ch}
+</style>
+<section id="vGate" class="gate">
+  <div class="page">
+    <h2>Книга без назви</h2>
+    <p class="hint">Біла м'яка обкладинка, жодного слова. На першому аркуші — шість рядків тим самим ідеальним почерком. Щоб гортати далі, назви те, що вони ховають.</p>
+    <p class="ln"><i>С</i>вітло згасне першим.</p>
+    <p class="ln"><i>В</i>огню не бійся, бійся темряви за ним.</p>
+    <p class="ln"><i>І</i>ноді шафа порожня лише для тих, хто не шукає.</p>
+    <p class="ln"><i>Ч</i>ужі голоси пишуть твоїми руками.</p>
+    <p class="ln"><i>К</i>ожна сторінка — чиєсь життя.</p>
+    <p class="ln"><i>А</i> розплата — не за горами.</p>
+    <form class="code" id="fCode"><input id="iCode" autocomplete="off" placeholder="Слово" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Слово-ключ"><button>Відкрити</button></form>
+    <p class="err" id="eCode"></p>
+  </div>
+</section>
+
+<section id="vCover" class="cover" hidden>
+  <div class="fig" id="coverArt"></div>
+  <h2>Шістнадцятиповерхівка</h2>
+  <p>Харків, Олексіївка. Дев'ятий поверх. Художник, який пів року не торкався пензля, і книга, якої не було в шафі. Кожна записка в ній — чиясь смерть. Кожна смерть — нитка до однієї розплати.</p>
+  <button class="big" id="bTake">Розгорнути книгу</button>
+</section>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.bar1{display:flex;align-items:center;gap:10px;padding:10px max(16px,4vw) 4px}
+.bar1 h1{margin:0;flex:1;font:21px/1.05 "Ruslan Display",Georgia,serif}
+.eye{width:34px;height:20px;opacity:.75}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:6px max(16px,4vw) 10px;scrollbar-width:none}
+.tabs button{flex:none;min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--panel);font-size:15px;position:relative}
+.tabs button[aria-current=true]{border-color:var(--moon);background:#1c2030}
+.tabs button.locked{color:var(--dim)}
+.tabs b{display:inline-block;margin-left:6px;background:var(--red);color:#fff;border-radius:99px;font:600 12px/18px sans-serif;min-width:18px;text-align:center;padding:0 5px}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(16px,4vw) 40px}
+.art{position:relative;margin:16px 0 0;aspect-ratio:16/9;max-height:46vh;width:100%;border-radius:14px;overflow:hidden;background:#05060a;border:1px solid var(--line)}
+.art svg{position:absolute;inset:0;width:100%;height:100%}
+.chap{margin:22px 0 4px;color:var(--moon);font-size:14px}
+.txt p{margin:0 0 14px;animation:in .7s both}
+.txt p.say{padding-left:14px;border-left:2px solid var(--moon);color:#d9dfe6}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.ch{display:grid;gap:10px;margin-top:18px}
+.ch button{text-align:left;min-height:48px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);transition:border-color .2s,background .2s}
+.ch button:hover,.ch button:focus-visible{border-color:var(--moon);outline:none;background:#1a1d27}
+.ch button.lock{opacity:.55}
+.art .spot{position:absolute;z-index:2;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:2px solid #e9c27a;background:rgba(10,10,14,.55);display:grid;place-items:center;padding:0}
+.art .spot svg{position:static;width:20px;height:20px}
+.art .spot.done{border-color:#7d8794;opacity:.8}
+.art .spot.lock{border-color:#c3141b}
+.art .dark{position:absolute;inset:0;z-index:3;pointer-events:none;background:radial-gradient(circle at var(--lx,50%) var(--ly,55%),rgba(0,0,0,0) 0,rgba(0,0,0,0) var(--lr,50px),rgba(2,2,4,.95) calc(var(--lr,50px) + 70px))}
+.art.big{max-height:none;max-width:min(100%,110vh);margin-inline:auto}
+.vzr{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:10px}
+.vz{display:grid;justify-items:center;gap:4px;padding:10px;border-radius:12px;border:1px dashed #4a4f60;background:#10121a;min-height:44px}
+.vz b{font-size:15px}.vz i{font-style:normal;color:var(--dim);font-size:13px;line-height:1.3;text-align:center}
+.tip{color:var(--dim);font-size:14px;margin:8px 0 0}
+.ch button.hot{border-color:var(--red);background:var(--pink)}
+.vh{font:28px/1.1 "Ruslan Display",serif;margin:22px 0 4px}
+.sub{color:var(--dim);font-size:15px;margin:0 0 14px}
+.toast{pointer-events:none;position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--red);padding:10px 16px;border-radius:12px;font-size:15px;z-index:30;max-width:92vw;transition:opacity .4s}
+.foot{color:var(--dim);font-size:13px;margin-top:30px}
+.foot button{min-height:32px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-size:13px;padding:0 10px}
+.flash{position:fixed;inset:0;pointer-events:none;z-index:25;display:grid;place-items:center;font:clamp(34px,9vw,80px)/1 "Caveat",cursive;color:var(--red);opacity:0;transition:opacity .12s}
+.flash.on{opacity:.22}
+</style>
+<div id="vApp" hidden>
+<header class="top">
+  <div class="bar1"><h1>Обитель нетлінних</h1><svg class="eye" viewBox="0 0 34 20" aria-hidden="true"><path d="M1 10 Q17 -4 33 10 Q17 24 1 10Z" fill="none" stroke="#8fa3b8" stroke-width="1.5"/><circle id="pupil" cx="17" cy="10" r="4" fill="#c3141b"/></svg></div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+<main class="wrap" id="view"></main>
+<div class="wrap"><p class="foot">Прототип. Ілюстрації — тимчасові ескізи. Прогрес зберігається в цьому браузері. <button id="bReset">Почати спочатку</button></p></div>
+</div>
+<div class="flash" id="flash">Розплата — не за горами</div>
+
+<style>
+.ov{position:fixed;inset:0;z-index:20;background:rgba(3,3,6,.86);display:none;overflow-y:auto;padding:20px max(16px,4vw)}
+.ov.on{display:block}
+.paper{max-width:620px;margin:4vh auto;background:var(--paper);color:#2a2520;border-radius:6px;padding:28px clamp(18px,5vw,40px);font:22px/1.45 "Caveat",cursive;box-shadow:0 20px 60px rgba(0,0,0,.6);animation:in .6s both}
+.paper .how{font:italic 14px/1.4 "Literata",serif;color:#7a6d5c;margin:0 0 12px}
+.paper .s{cursor:pointer;border-radius:4px;transition:background .3s}
+.paper .s:hover{background:rgba(120,100,70,.12)}
+.paper .s.hl{background:rgba(195,20,27,.16);text-decoration:underline;text-decoration-color:#c3141b;text-decoration-thickness:2px}
+.paper .s.miss{animation:miss .5s}
+@keyframes miss{30%{background:rgba(60,60,60,.18)}}
+.paper .curse{display:block;margin-top:22px;color:var(--red);font:700 30px/1.1 "Caveat",cursive;transform:rotate(-2deg)}
+.paper .num{font:600 13px/1 "Literata",serif;color:#7a6d5c;margin-bottom:14px}
+.close{display:block;margin:18px auto 0;min-height:48px;padding:0 22px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
+.case{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:14px;background:#0f1118;display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px}
+.case .pic{border:5px solid #3a2a1c;background:#cbb89a;border-radius:3px;aspect-ratio:3/4;overflow:hidden}
+.case .pic svg{width:100%;height:100%;display:block}
+.case h4{margin:0 0 4px;font:600 19px/1.25 "Literata",serif}
+.case .vic{color:var(--dim);font-size:15px;margin:0 0 10px}
+.ev{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.ev div{background:#191c26;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px;line-height:1.35}
+.ev div i{display:block;font-style:normal;color:var(--moon);font-size:13px}
+.ev div[data-note]{cursor:pointer;border-color:#3c4458}
+.ev .no{opacity:.4;border-style:dashed}
+.q{margin:12px 0 0;padding:12px;border-radius:10px;background:#1a1416;border:1px solid #3a2226}
+.q p{margin:0 0 8px;font-size:16px}
+.q .opts{display:grid;gap:8px}
+.q .opts button{min-height:44px;text-align:left;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:15px}
+.q.ok{background:#121a15;border-color:#24402e}
+.theory{margin-top:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:14px;color:var(--dim)}
+.meter{flex:1 1 140px;height:8px;border-radius:9px;background:#222634;overflow:hidden}
+.meter span{display:block;height:100%;background:var(--red)}
+@media(max-width:520px){.case{grid-template-columns:minmax(0,1fr)}.case .pic{width:120px}}
+.list{display:grid;gap:10px}
+.item{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.item.btn{cursor:pointer;text-align:left;width:100%}
+.item .av{width:56px;height:56px;border-radius:50%;background:#1d2130;display:grid;place-items:center;overflow:hidden}
+.item h4{margin:0;font:600 17px/1.3 "Literata",serif}
+.item p{margin:2px 0 0;color:var(--dim);font-size:15px;line-height:1.4}
+.item.ghost{border-style:dashed;opacity:.5}
+.msg{max-width:85%;padding:8px 12px;border-radius:14px;margin:6px 0;font-size:16px;line-height:1.4;background:#1d2130}
+.msg.me{margin-left:auto;background:#24304a}
+.msg.bad{background:#2a1215;border:1px solid var(--red);font-family:"Caveat",cursive;font-size:22px}
+.board{position:relative;border:1px solid #3a2226;border-radius:14px;background:#120d0e;padding:18px;overflow:hidden}
+.board svg{width:100%;height:auto;display:block}
+.board p{margin:12px 0 0;color:#d7c9c9}
+.call{position:fixed;inset:0;z-index:40;background:linear-gradient(#0a0b10,#1a0c0e);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
+.call.on{display:flex}
+.call .who{font:600 26px/1.2 "Literata",serif}
+.call .num{color:var(--dim);letter-spacing:.3em}
+.call .line{font:26px/1.3 "Caveat",cursive;color:var(--red);min-height:34px}
+.call .row{display:flex;gap:28px;margin-top:20px}
+.call .row button{width:72px;height:72px;border-radius:50%;border:0;font-size:14px;font-weight:600}
+.ring{animation:ring 1s ease-in-out infinite}
+@keyframes ring{50%{transform:scale(1.06)}}
+</style>
+<div class="ov" id="ovNote"><div class="paper" id="paper"></div><button class="close" id="cNote">Закрити книгу</button></div>
+<div class="call" id="call">
+  <div class="num">— — — — — —</div>
+  <div class="who">Невідомий номер</div>
+  <div class="line" id="callLine"></div>
+  <div class="row" id="callRow"><button id="cDecl" style="background:#c3141b;color:#fff">Скинути</button><button id="cAns" class="ring" style="background:#2f8f4e;color:#fff">Відповісти</button></div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ---------- Ілюстрації (тимчасові SVG-ескізи) ---------- */
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const defs=`<defs><radialGradient id="glow"><stop offset="0" stop-color="#ffb347" stop-opacity=".55"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05070d"/><stop offset="1" stop-color="#1b2433"/></linearGradient><linearGradient id="morn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfd6dc"/><stop offset="1" stop-color="#7d8790"/></linearGradient></defs>`;
+const S=b=>`<svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">${defs}${b}</svg>`;
+function snow(n){seed=3;let s='<g class="snow">';for(let i=0;i<n;i++)s+=`<circle cx="${rnd()*800}" cy="${rnd()*450}" r="${1+rnd()*2}" fill="#dfe7ef" opacity="${.4+rnd()*.5}"/>`;return s+'</g>'}
+const ART={
+ building(){seed=11;let w='';for(let r=0;r<16;r++)for(let c=0;c<6;c++){const lit=rnd()<.22,me=r===7&&c===2;w+=`<rect x="${318+c*28}" y="${52+r*21}" width="16" height="12" fill="${me?'#3b4a63':lit?'#d9a75c':'#11151d'}" opacity="${lit?.85:1}"/>`}
+  return S(`<rect width="800" height="450" fill="url(#sky)"/><rect x="300" y="36" width="200" height="370" fill="#1a1f2a"/><rect x="300" y="36" width="14" height="370" fill="#232a38"/>${w}<rect x="380" y="372" width="40" height="34" fill="#0a0c10"/><path d="M0 405 Q400 385 800 405 V450 H0Z" fill="#cdd6df"/><path d="M0 418 Q300 408 800 422 V450 H0Z" fill="#aeb9c4"/><rect x="560" y="250" width="5" height="160" fill="#0d1016"/><rect x="545" y="246" width="34" height="8" rx="3" fill="#0d1016"/>${snow(70)}`)},
+ room(o={}){return S(`<rect width="800" height="450" fill="#07080c"/><rect x="470" y="70" width="230" height="210" fill="${o.moon?'#1a2433':'#0d1118'}"/><path d="M585 70V280M470 175H700" stroke="#05060a" stroke-width="8"/><rect x="60" y="300" width="300" height="16" fill="#151821"/><rect x="80" y="316" width="10" height="110" fill="#11131a"/><rect x="330" y="316" width="10" height="110" fill="#11131a"/>${o.laptop?'<rect x="150" y="235" width="110" height="68" rx="4" fill="#9fb4cc" opacity=".85"/><rect x="140" y="300" width="130" height="6" fill="#2a2f3b"/><circle cx="205" cy="270" r="140" fill="#9fb4cc" opacity=".07"/>':'<rect x="150" y="235" width="110" height="68" rx="4" fill="#0f1117"/><rect x="140" y="300" width="130" height="6" fill="#161922"/>'}<rect x="300" y="285" width="34" height="14" rx="7" fill="#3a2b1e"/><rect x="740" y="120" width="60" height="330" fill="#0e1016"/><path d="M0 426H800V450H0Z" fill="#0c0d12"/>`)},
+ candle(){return S(`<rect width="800" height="450" fill="#050507"/><circle cx="400" cy="170" r="260" fill="url(#glow)" class="fl"/><rect x="383" y="150" width="34" height="140" rx="4" fill="#efe4cf"/><rect x="383" y="150" width="9" height="140" fill="#fff6e6"/><path d="M400 98 C385 125 388 140 400 150 C412 140 415 125 400 98Z" fill="#ffcf73" class="fl"/><path d="M400 118 C394 132 395 142 400 148 C405 142 406 132 400 118Z" fill="#fff4d6"/><path d="M330 285 H470 L455 345 H345Z" fill="#6b4d36"/><path d="M330 285 H470 L466 300 H334Z" fill="#8a6748"/><ellipse cx="400" cy="287" rx="66" ry="9" fill="#e9e1cf"/><rect x="0" y="345" width="800" height="105" fill="#140f0b"/>`)},
+ wardrobe(){seed=5;let d='';for(let i=0;i<40;i++)d+=`<circle cx="${280+rnd()*240}" cy="${80+rnd()*300}" r="${1+rnd()*1.6}" fill="#e9dcc0" opacity="${.15+rnd()*.4}"/>`;
+  return S(`<rect width="800" height="450" fill="#060608"/><circle cx="250" cy="330" r="230" fill="url(#glow)"/><rect x="270" y="40" width="260" height="390" fill="#2a1d14"/><rect x="285" y="55" width="230" height="360" fill="#120c08"/><path d="M285 175H515M285 295H515" stroke="#2a1d14" stroke-width="10"/><path d="M270 40 L190 70 V410 L270 430Z" fill="#3a281b"/><path d="M530 40 L600 66 V412 L530 430Z" fill="#33231a"/><rect x="380" y="240" width="64" height="50" fill="#e8e0cf" transform="rotate(-6 412 265)"/><rect x="380" y="240" width="7" height="50" fill="#cbbfa6" transform="rotate(-6 412 265)"/>${d}<rect x="232" y="330" width="22" height="60" rx="3" fill="#efe4cf"/><path d="M243 300 C236 315 237 323 243 330 C249 323 250 315 243 300Z" fill="#ffcf73" class="fl"/>`)},
+ curtain(){return S(`<rect width="800" height="450" fill="#07080c"/><rect x="470" y="70" width="230" height="210" fill="#141c28"/><path d="M450 40 L720 40" stroke="#6d5a2f" stroke-width="6" stroke-dasharray="18 26"/><path d="M190 140 C260 60 380 90 430 150 C470 200 440 300 520 360 C420 380 300 380 230 330 C160 280 230 220 190 140Z" fill="#b8913c"/><path d="M230 160 C300 120 360 150 400 200 C430 240 420 300 470 345" stroke="#e0bd66" stroke-width="5" fill="none" opacity=".7"/><path d="M60 410 Q200 380 330 420" stroke="#e9e1cf" stroke-width="10" fill="none" opacity=".2"/><g fill="#d9b860"><circle cx="520" cy="120" r="6"/><circle cx="610" cy="95" r="5"/><circle cx="660" cy="150" r="5"/><circle cx="560" cy="60" r="4"/></g>`)},
+ morning(o={}){const fig=(x,h,c)=>`<circle cx="${x}" cy="${330-h-14}" r="14" fill="${c}"/><path d="M${x-18} 330 Q${x} ${330-h} ${x+18} 330Z" fill="${c}"/>`;
+  return S(`<rect width="800" height="450" fill="url(#morn)"/><rect x="520" y="40" width="230" height="250" fill="#eef2f4"/><path d="M635 40V290M520 165H750" stroke="#a7b0b8" stroke-width="7"/><path d="M500 30 Q560 160 520 300 L470 300 Q510 160 470 30Z" fill="#c9a24c"/><path d="M200 420 L290 120 M380 420 L290 120 M290 120 L290 420" stroke="#5a4532" stroke-width="10"/><rect x="170" y="140" width="240" height="210" fill="#efe9dc" stroke="#5a4532" stroke-width="6"/>${o.paint?`<rect x="176" y="146" width="228" height="198" fill="#cbb89a"/>${fig(225,120,'#3b3036')}${fig(275,110,'#6e3940')}${fig(322,78,'#45546b')}${fig(362,66,'#8a6a3b')}`:''}<rect x="0" y="420" width="800" height="30" fill="#5a5f66"/>`)},
+ flat(){seed=9;let d='';for(let i=0;i<30;i++)d+=`<circle cx="${690+rnd()*80}" cy="${80+rnd()*300}" r="1.4" fill="#e9dcc0" opacity="${.2+rnd()*.4}"/>`;return S(`<rect width="800" height="450" fill="#0b0d13"/><rect x="40" y="60" width="230" height="360" fill="#10131a"/><rect x="60" y="90" width="190" height="70" fill="#2a2f3a"/><path d="M155 90V160" stroke="#0b0d13" stroke-width="4"/><rect x="52" y="262" width="206" height="12" fill="#3a3f4a"/><rect x="60" y="274" width="190" height="116" fill="#262b36"/><path d="M155 274V390" stroke="#0b0d13" stroke-width="4"/><circle cx="145" cy="330" r="3" fill="#8a8f99"/><circle cx="165" cy="330" r="3" fill="#8a8f99"/><rect x="330" y="80" width="170" height="175" fill="#121a27"/><path d="M415 80V255M330 168H500" stroke="#07080c" stroke-width="7"/><rect x="560" y="60" width="105" height="360" fill="#1d212b"/><path d="M612 60V420" stroke="#0b0d13" stroke-width="3"/><rect x="680" y="60" width="100" height="360" fill="#2a1d14"/><rect x="690" y="72" width="80" height="336" fill="#21170f"/><circle cx="698" cy="240" r="4" fill="#8a6a3b"/>${d}<rect x="300" y="300" width="230" height="14" fill="#1b1f29"/><rect x="360" y="255" width="90" height="46" rx="3" fill="#0f1117"/><rect x="0" y="420" width="800" height="30" fill="#0e1016"/>`)},
+ corridor(){return S(`<rect width="800" height="450" fill="#040406"/><path d="M0 0 L330 160 V300 L0 450Z" fill="#0e1016"/><path d="M800 0 L470 160 V300 L800 450Z" fill="#0b0d12"/><rect x="330" y="160" width="140" height="140" fill="#010102"/><path d="M0 450 L330 300 H470 L800 450Z" fill="#12141b"/><ellipse cx="400" cy="250" rx="22" ry="60" fill="#8fa3b8" opacity=".08"/>`)}
+};
+
+/* ---------- Записки (з книги) ---------- */
+const NOTES={
+ n1:{num:'Записка №1',text:'Важко ходити на одному місці. Я до пуття й не пам\'ятаю, як ми сюди переїхали. Очі були зав\'язані чорною пов\'язкою. Я плакала, бо думала, що все всерйоз, а вони пожартували. Мама тоді сказала, що треба звикнути. Багато часу минуло, а мені все хочеться назад. Коли до нас із сестрою приходило багато подружок, і ми гралися. Тепер зі мною ніхто навіть не хоче побалакати. Сестра з самого переїзду ходить зла. Вони з мамою вічно шепочуться. Стоять за спинами людей і сміються. Мені дуже шкода тата. Він ходить сам не свій, озирається, щось шукає. Потім сідає в крісло й дивиться в одну точку. Можливо, тато збожеволів. Мене дивує, що мама й сестра цього не помічають. Я постійно поруч із ним, бо більше нема з ким. Але це не головна причина. Мені хочеться бачити його, як раніше, знаходити в татових очах життя. Про те, як він любив роботу й мчав у свій офіс будь-якої миті, лишається тільки згадувати. Щомиті в моїй голові одне питання: «чи можна це змінити?». Так хочеться повернутися назад. Сподіваюся, цей запис не виявиться марним.'},
+ n2:{num:'Записка №2',text:'Нестерпно ходити на одному місці. Даремно я того вечора не захотіла лишитися вдома. Звинувачувати лишається тільки себе. Я потроху божеволію тут від самотності. Хоча я не одна: на кожному поверсі є такі самі жертви, як я. Але приєднуватися до них я б не хотіла, надто вже вони злі. Щодня чорний ангел усе ближче до мене. Відстань тут навіть не важлива — я сама даю йому себе поглинати. Які ж ми нікчемні: лише вдаємо, що можемо змінити хід подій, а насправді ми міль, яку розчавлять і навіть не помітять. Я довго шукала звідси вихід, але його просто нема. Мені хочеться бути сильною тільки заради сім\'ї, що живе поруч зі мною. Від мене залежить їхнє перебування в цьому розсаднику жахів, хоча вони про мене навіть не здогадуються. Бути білою серед чорних можна лише якийсь час. Пишу, бо це останні хвилини моєї справжньої подоби. Сподіваюся, не все втрачено.'}
+};
+
+/* ---------- Справи ---------- */
+const CASES={
+ c1:{t:'Справа №1. Сім\'я з першої картини',vic:'Батько, мати, дві доньки. Імена невідомі.',ev:[['n1','Записка №1','Писала одна з доньок'],['p1','Картина «Сім\'я»','Намальована мимоволі, за видінням'],['?','Обставини смерті','Ще не знайдено'],['?','Хто винен','Ще не знайдено'],['?','Мотив','Ще не знайдено']],
+  q:{id:'d1',need:['sister','dad'],hintNeed:'Замало доказів. Підкресли в записці №1, що авторка пише про сестру і про тата.',p:'Хто з сім\'ї написав першу записку?',o:['Мати','Старша донька','Молодша донька','Батько'],a:2,ok:'Так. Вона пише про «сестру» й маму, які шепочуться, а сама весь час біля тата і жаліє його. Це молодша.',no:'Перечитай записку: авторка згадує сестру й маму окремо, а сама тримається батька.'}},
+ c2:{t:'Справа №2. Дівчина з другої записки',vic:'Дівчина. Ім\'я невідоме. «Даремно я того вечора не захотіла лишитися вдома».',ev:[['n2','Записка №2','Писала дівчина, згадує маму'],['?','Друга картина','Ще не намальована'],['?','Що сталося того вечора','Ще не знайдено'],['?','Хто винен','Ще не знайдено'],['?','Мотив','Ще не знайдено']],
+  q:{id:'d2',need:['evening'],hintNeed:'Замало доказів. Підкресли в записці №2, що вона пише про той вечір.',p:'Скільки приблизно років авторці другої записки?',o:['Дитина','Підліток або трохи старша','Доросла жінка'],a:1,ok:'Схоже на те. Вона згадує маму й «того вечора» пішла з дому сама. Підліток або трохи старша.',no:'Подумай: вона ще згадує маму, але вже ходить вечорами сама.'}}
+};
+/* Докази, які гравець сам підкреслює в записках */
+const CLUES=[
+ {id:'blind',n:'n1',m:'Очі були зав',c:'c1',l:'Переїзд із зав\'язаними очима',d:'«Вони пожартували». Хто — «вони»?'},
+ {id:'sister',n:'n1',m:'Сестра з самого переїзду',c:'c1',l:'У авторки є сестра',d:'Сестра зла з самого переїзду'},
+ {id:'mom',n:'n1',m:'Вони з мамою вічно',c:'c1',l:'Мама й сестра — окремо',d:'Шепочуться й сміються за спинами людей'},
+ {id:'dad',n:'n1',m:'Мені дуже шкода тата',c:'c1',l:'Авторка тримається тата',d:'Жаліє батька, весь час поруч із ним'},
+ {id:'office',n:'n1',m:'мчав у свій офіс',c:'c1',l:'Батько мав свою справу',d:'Любив роботу, мчав в офіс будь-якої миті'},
+ {id:'evening',n:'n2',m:'того вечора',c:'c2',l:'Пішла з дому того вечора',d:'«Звинувачувати лишається тільки себе»'},
+ {id:'floors',n:'n2',m:'на кожному поверсі',c:'c2',l:'Жертви на кожному поверсі',d:'Вона не одна в цьому будинку'},
+ {id:'angel',n:'n2',m:'чорний ангел',c:'c2',l:'Чорний ангел наближається',d:'«Я сама даю йому себе поглинати»'},
+ {id:'nearfam',n:'n2',m:'заради сім',c:'c2',l:'Поруч живе сім\'я',d:'Вони про неї навіть не здогадуються. Та сама сім\'я з картини?'},
+ {id:'white',n:'n2',m:'Бути білою серед чорних',c:'c2',l:'«Білою серед чорних»',d:'Останні хвилини «справжньої подоби»'}
+];
+const MYS=[['m1','Що означає «Розплата — не за горами»?'],['m2','Хто такий «чорний ангел»?'],['m3','«На кожному поверсі є такі самі жертви». Що сталося в цьому будинку?']];
+
+/* ---------- Сцени (за книгою, Напередодні — глава 5) ---------- */
+const SC={
+ s0:{c:'Напередодні',a:()=>ART.building(),t:['Сніг хрумтів під ногами, і, чесно кажучи, це мене трохи бісило. Я ніс пакети з покупками: набрав усього, щоб тиждень не виходити з дому.','Мій друг Сергій колись жартома називав мене мізантропом. Тепер це слово описувало мене всерйоз. У свої 24 я зрозумів, що спустошився як художник.','Того дня, підходячи до дому, я ніби вперше її побачив. Шістнадцятиповерхівку. На вигляд — звичайна й неприступна. Але її історія не була ні нудною, ні простою.'],o:[['Зайти в під\'їзд','s1']]},
+ s1:{c:'Глава 1',a:()=>ART.room({laptop:false,moon:true}),t:['Ліфт, дев\'ятий поверх, однушка, яку ми колись винайняли із Сергієм. Радянські меблі господині, Оксани Владимирівни, холодильник просто в коридорі.','Я впав на диван і перевірив соцмережі. Останнє листування — позавчора, із Сергієм. Ніхто мене не шукав.','Задзвонив телефон. Сергій.'],o:[['Відповісти','s2',{ppl:'sergey',sms:'sergey'}]]},
+ s2:{c:'Глава 1',a:()=>ART.room({laptop:false,moon:true}),t:['<span class="say">«Привіт, мізантропе! Слухай, ця фотосесія виявилася незвичайною. Я закохався».</span>','<span class="say">«За 7–10 днів буду в Харкові. Мусимо зустрітися і як слід набратися».</span>'],o:[['«Добре. Подзвони заздалегідь»','s3'],['«Ти навіть не сказав, яка вона…» — але він уже кинув слухавку','s3']]},
+ s3:{c:'Глава 2',a:()=>ART.room({laptop:true,moon:true}),t:['Я розігрів піцу, поставив тарілку на стіл і ввімкнув ноутбук: збирався дивитися «Старим тут не місце».','Щойно почав вводити назву фільму, у квартирі миттєво згасло світло.','За вікном — темрява. Жоден ліхтар на вулиці не горів. Треба знайти свічку.'],o:[['Шукати в темряві','x1']]},
+ x1:{c:'Глава 2',a:()=>ART.flat(),dark:1,spots:[[17,28,0],[17,74,1],[52,37,2],[77,50,3],[91,52,4]],t:['Темно, хоч око виколи. Де ж ті свічки?'],o:[['Кухня: верхні шафки','x1',{msg:'Тут лише крупи й тарілки.'}],['Кухня: нижні шафки','x1',{give:'candle',msg:'Дві довгі товсті свічки. Звідки вони в мене? Насипаю в чашку рису й ставлю свічку.',once:'candle'}],['Вікно','x1',{msg:'Жоден ліхтар не горить. Ніби весь район вимер.'}],['Шафа-купе','x1',{msg:'Мій одяг. Нічого, що світить.'}],['Книжкова шафа','s4',{need:'candle',lockmsg:'Надто темно. Спершу потрібне світло.'}]]},
+ s4:{c:'Глава 2',a:()=>ART.wardrobe(),t:['Ця шафа. За всі роки я її жодного разу не відчиняв. Паперових книжок не тримаю. Та й Оксана Владимирівна, протираючи пил, щоразу відчиняла її при мені: шафа була порожня.','Дверцята скрипнули. В обличчя вдарила хмара пилу.','Всередині — одна-єдина тоненька книжечка в м\'якій білій обкладинці. Без жодного слова на ній.'],o:[['Відкрити книгу','s5',{ppl:'oksana'}]]},
+ s5:{c:'Глава 3',a:()=>ART.candle(),t:['Це не друкована книга. Текст написано від руки, ідеальним каліграфічним почерком. Жіноча рука. Хвостик букви «б» хвилястий, наче локон.'],o:[['Читати першу сторінку','s5n',{note:'n1'}]]},
+ s5n:{c:'Глава 3',a:()=>ART.candle(),t:['Під записом — велика, кілька разів обведена червона фраза: «Розплата — не за горами».','Мене ніби облили цистерною холодної води. Я забув навіть про голод.','І тут вогник свічки почав хитатися, як маятник.'],o:[['Дивитися на свічку','s6',{mys:'m1'}]]},
+ s6:{c:'Глава 3',a:()=>ART.curtain(),t:['Петельки, на яких висіла золотиста штора, кулями розлетілися в різні боки й розірвали карниз.','Штора нерухомо зависла в повітрі. А за мить кинулася на мене, як орел. Я впав, тканина накрила мене, мов труп.','Хтось почав катати мене підлогою з боку в бік. Загортати, як начинку в тісто.'],o:[['Вирватися!','s6b',{hot:1}]]},
+ s6b:{c:'Глава 3',a:()=>ART.curtain(),t:['Я задихаюся. Кричу, благаю відпустити. Голос зривається.'],o:[['Вирватися!!','s6c',{hot:1}]]},
+ s6c:{c:'Глава 3',a:()=>'<svg viewBox="0 0 800 450"><rect width="800" height="450" fill="#000"/></svg>',t:['Той, хто це робив, поблажливістю не вирізнявся.','За кілька хвилин я зовсім зірвав голос. А потім знепритомнів.'],o:[['…','s7']]},
+ s7:{c:'Глава 4',a:()=>ART.morning(),spots:[[62,22,0],[36,90,1],[36,52,2]],t:['Отямився вранці на підлозі. Голова гуде. Оглянься.'],o:[['Штора й карниз','s7',{msg:'Карниз цілий, петельки на місці, штора висить як ні в чому не бувало. Галюцинації?'}],['Книга на підлозі','s7',{msg:'Вона лежала в мене на грудях, коли я прокинувся. Та сама книга.'}],['Мольберт','sv',{hot:1}]]},
+ sv:{c:'Глава 4',a:()=>ART.morning(),vision:1,t:['У голову вривається видіння, таке чітке, що його не відпустити. Чотири постаті. Але поки я тягнуся до пензля, вони розпливаються.','Склади видіння, перш ніж воно зникне. Підказка — у першій записці.'],o:[]},
+ s8:{c:'Глава 4',a:()=>ART.morning({paint:true}),t:['Дві години — і картина готова. На полотні сім\'я: чоловік, дружина і дві їхні доньки.','Поки малював, я навіть не дивився на персонажів. Тільки готова робота змусила ввімкнути мозок.','<span class="say">«Книжка захопила наді мною контроль».</span>'],o:[['Відкрити справу','s8',{case:'c1',open:1,ppl:'family',msg:'Нова справа: «Сім\'я з першої картини»'}],['Повернутися до книги','s9',{need:'c1',lockmsg:'Спершу заведи справу про сім\'ю з картини.'}]]},
+ s9:{c:'Глава 5',a:()=>ART.candle(),t:['Я з\'їв холодну піцу й знову розгорнув книгу. Руки тремтіли, і зупинити їх я не міг.'],o:[['Читати наступну сторінку','s9n',{note:'n2'}]]},
+ s9n:{c:'Глава 5',a:()=>ART.candle(),t:['І знову внизу жирно: «Розплата — не за горами».','«Може, колись тут був будинок тортур? Чи психлікарня?» Хтось їх скривдив, і дуже сильно. У тих самотніх словах наприкінці сторінки — злість і невгамовна жага розплати. Тільки за що?','Перша записка — від однієї з доньок на картині. А друга?'],o:[['Завести справу','s9n',{case:'c2',open:1,ppl:'girl',mys:'m2',msg:'Нова справа: «Дівчина з другої записки»'}],['Далі','s10',{need:'c2',lockmsg:'Спершу заведи справу про авторку другої записки.',mys:'m3'}]]},
+ s10:{c:'Глава 5',a:()=>ART.corridor(),t:['За межами кімнати почулися кроки. Розум кричав, що вестися на це небезпечно. Але ноги вже мені не корилися.','У довгому темному коридорі кроки змінилися шепотом, що пронизував до кісток.','Кінець прологу. Далі — «Шепіт». Загляни на слідчу дошку.'],o:[['Відкрити картини','s10',{open:1}],['Почати спочатку','RESET']]}
+};
+
+
+/* ---------- Люди і телефон ---------- */
+const PPL={
+ sergey:['Сергій','Найкращий друг, фотограф. Закохався у модель. Обіцяв бути в Харкові за 7–10 днів.','#45546b'],
+ oksana:['Оксана Владимирівна','Господиня квартири. Щоразу протирала пил у книжковій шафі при мені — і шафа була порожня. Звідки тоді книга?','#6e5a3b'],
+ family:['Сім\'я з картини','Батько, мати, дві доньки. Обличчя з видіння. Імен я не знаю.','#6e3940'],
+ girl:['Дівчина з другої записки','«Бути білою серед чорних можна лише якийсь час».','#8a8a96']
+};
+const PPL_ORDER=['sergey','oksana','family','girl'];
+const SMS={sergey:[[0,'Привіт, мізантропе!'],[0,'Слухай, ця фотосесія незвичайна. Я закохався.'],[1,'А ти куди летиш?'],[0,'За 7–10 днів буду в Харкові. Мусимо зустрітися і як слід набратися.'],[1,'Подзвони заздалегідь.']]};
+const av=c=>`<svg viewBox="0 0 56 56" width="56" height="56"><circle cx="28" cy="21" r="10" fill="${c}"/><path d="M8 56 Q28 26 48 56Z" fill="${c}"/></svg>`;
+
+/* ---------- Стан ---------- */
+const fresh=()=>({gate:0,view:'story',sc:'s0',inv:{},cases:[],ded:{},mys:[],seen:{},ppl:[],sms:[],called:0,away:0});
+let st;
+try{st=JSON.parse(localStorage.getItem('obitel2'))||null}catch(e){st=null}
+if(window.claude?.hot?.data?.sc)st=window.claude.hot.data;
+if(!st||typeof st!=='object'||!SC[st.sc]||![0,1,2].includes(st.gate))st=fresh();
+st=Object.assign(fresh(),st);
+const save=()=>{try{localStorage.setItem('obitel2',JSON.stringify(st))}catch(e){}};
+window.claude?.hot?.snapshot?.(()=>st);
+
+let tt;
+function toast(m){let el=document.querySelector('.toast');if(!el){el=document.createElement('div');el.className='toast';document.body.appendChild(el)}el.textContent=m;el.style.opacity=1;clearTimeout(tt);tt=setTimeout(()=>el.style.opacity=0,2800)}
+
+function show(){
+ if(![0,1,2].includes(st.gate))st.gate=0;
+ $('vGate').hidden=st.gate!==0;$('vCover').hidden=st.gate!==1;$('vApp').hidden=st.gate!==2;
+ if(st.gate===1)$('coverArt').innerHTML=COVER();
+ if(st.gate===2)render();
+ save();
+}
+let tries=0;
+$('fCode').addEventListener('submit',e=>{e.preventDefault();
+ const v=$('iCode').value.trim().toLowerCase().replace(/[’'`]/g,'').replace(/[iиыї]/g,'і').replace(/е/g,'е');
+ if(['свічка','свічку','свічки','свеча','свечка','свічечка'].includes(v)){st.gate=1;show();return}
+ tries++;
+ if(tries>=2)document.querySelector('.page').classList.add('reveal');
+ $('eCode').textContent=!v?'Впиши слово.':tries>=2?'Подивись на перші літери рядків — вони складаються в слово.':'Не те. Читай не рядки, а їхній початок.';
+});
+$('bTake').onclick=()=>{st.gate=2;show();scrollTo(0,0)};
+
+const TABS=[['story','Історія'],['book','Книга'],['cases','Картини'],['people','Люди'],['phone','Телефон'],['board','Дошка']];
+function tabs(){
+ const unsolved=st.cases.filter(c=>!st.ded[CASES[c].q.id]).length;
+ const nb={cases:unsolved,phone:st.called===1?1:0};
+ $('tabs').innerHTML=TABS.map(([k,t])=>`<button data-v="${k}" aria-current="${st.view===k}" class="${k==='board'?'locked':''}">${t}${nb[k]?`<b>${nb[k]}</b>`:''}</button>`).join('');
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.view=b.dataset.v;if(st.view==='phone'&&st.called===1)st.called=2;render();scrollTo(0,0)});
+
+function render(){
+ tabs();
+ const V={story:vStory,book:vBook,cases:vCases,people:vPeople,phone:vPhone,board:vBoard}[st.view]||vStory;
+ $('view').innerHTML=V();
+ save();
+}
+function vStory(){
+ const s=SC[st.sc];
+ const opts=s.o.map((o,i)=>{const f=o[2]||{};const locked=f.need&&!st.inv[f.need]&&!st.cases.includes(f.need);const done=f.once&&st.inv[f.once];return `<button data-i="${i}" class="${locked?'lock':''} ${f.hot?'hot':''}">${esc(o[0])}${done?' ✓':''}</button>`}).join('');
+ const mag='<svg viewBox="0 0 20 20"><circle cx="8" cy="8" r="5.5" fill="none" stroke="#e9c27a" stroke-width="2"/><path d="M12 12l5 5" stroke="#e9c27a" stroke-width="2.4" stroke-linecap="round"/></svg>',tick='<svg viewBox="0 0 20 20"><path d="M4 10l4 4 8-8" fill="none" stroke="#cfd6de" stroke-width="2.4"/></svg>';
+ const sp=(s.spots||[]).map(([x,y,i])=>{const f=s.o[i][2]||{};const seen=st.vis&&st.vis[st.sc+':'+i];const lk=f.need&&!st.inv[f.need]&&!st.cases.includes(f.need);return `<button class="spot ${seen?'done':''} ${lk&&seen?'lock':''}" style="left:${x}%;top:${y}%" data-i="${i}" aria-label="${esc(s.o[i][0])}">${seen?tick:mag}</button>`}).join('');
+ const spotted=new Set((s.spots||[]).map(z=>z[2]));
+ const opts2=s.o.map((o,i)=>spotted.has(i)?'':`<button data-i="${i}" class="${(o[2]||{}).hot?'hot':''}">${esc(o[0])}</button>`).join('');
+ const lr=st.inv.candle?130:48;
+ if(s.vision)return vVision(s);
+ if(s.spots)return `<div class="art big" id="artBox" style="--lr:${lr}px">${s.a()}${sp}${s.dark?'<div class="dark"></div>':''}</div><p class="tip">${s.dark?'Води пальцем по темряві, щоб роздивитися. Натискай на знахідки.':'Натискай на речі, щоб оглянути.'}</p><div class="chap">${esc(s.c)}</div><div class="txt">${s.t.map(p=>`<p>${p}</p>`).join('')}</div><div class="ch">${opts2}</div>`;
+ return `<div class="art">${s.a()}</div><div class="chap">${esc(s.c)}</div><div class="txt">${s.t.map(p=>p.startsWith('<span class="say">')?`<p class="say">${p.replace(/<\/?span[^>]*>/g,'')}</p>`:`<p>${p}</p>`).join('')}</div><div class="ch">${opts}</div>`;
+}
+const VZ_SLOTS=[['У кріслі, дивиться в одну точку',0],['Поруч із кріслом, не відходить',3],['Шепочуться, стоять разом',1],['Шепочуться, сміються за спинами',2]];
+const VZ_NAMES=['Батько','Мати','Старша донька','Молодша донька'];
+function vVision(s){
+ st.vz=st.vz||[-1,-1,-1,-1];
+ const fig=(i,v)=>{const h=[118,104,92,70][v]||86,c=['#3b3036','#6e3940','#45546b','#8a6a3b'][v]||'#55505a';return `<svg viewBox="0 0 80 150" width="60" height="112"><circle cx="40" cy="${150-h-12}" r="12" fill="${c}" opacity="${v<0?.25:1}"/><path d="M22 150 Q40 ${150-h} 58 150Z" fill="${c}" opacity="${v<0?.25:1}"/></svg>`};
+ const slots=VZ_SLOTS.map((z,i)=>`<button class="vz" data-z="${i}">${fig(i,st.vz[i])}<b>${st.vz[i]<0?'Хто тут?':esc(VZ_NAMES[st.vz[i]])}</b><i>${esc(z[0])}</i></button>`).join('');
+ return `<div class="art">${s.a()}</div><div class="chap">${esc(s.c)}</div><div class="txt">${s.t.map(p=>`<p>${p}</p>`).join('')}</div><p class="tip">Торкайся постаті, щоб змінити, хто це.</p><div class="vzr">${slots}</div><div class="ch"><button class="hot" id="vzGo">Малювати</button><button id="vzNote">Перечитати записку №1</button></div>`;
+}
+function vBook(){
+ const pages=Object.keys(NOTES).map(id=>st.seen[id]?`<button class="item btn" data-note="${id}"><span class="av" style="border-radius:6px;background:#e8dcc4"></span><span><h4>${esc(NOTES[id].num)}</h4><p>${esc(NOTES[id].text.slice(0,70))}…</p></span></button>`:`<div class="item ghost"><span class="av" style="border-radius:6px"></span><span><h4>Сторінка не прочитана</h4><p>Книга відкриється сама, коли прийде час.</p></span></div>`).join('');
+ return `<h2 class="vh">Книга без назви</h2><p class="sub">Рукопис ідеальним жіночим почерком. Під кожним записом — та сама червона фраза.</p><div class="list">${pages}<div class="item ghost"><span class="av" style="border-radius:6px"></span><span><h4>Ще багато сторінок</h4><p>Скільки — не видно. Вони ніби дописуються.</p></span></div></div>`;
+}
+function pic(id){const fig=(x,h,c)=>`<circle cx="${x}" cy="${150-h-9}" r="9" fill="${c}"/><path d="M${x-12} 150 Q${x} ${150-h} ${x+12} 150Z" fill="${c}"/>`;
+ return id==='c1'?`<svg viewBox="0 0 120 160"><rect width="120" height="160" fill="#cbb89a"/>${fig(25,80,'#3b3036')}${fig(52,72,'#6e3940')}${fig(78,50,'#45546b')}${fig(100,42,'#8a6a3b')}</svg>`:`<svg viewBox="0 0 120 160"><rect width="120" height="160" fill="#b8bcc6"/><text x="60" y="88" text-anchor="middle" font-size="44" fill="#7c8190">?</text></svg>`}
+function vCases(){
+ const list=st.cases.map(id=>{const c=CASES[id];const solved=st.ded[c.q.id];
+  const ev=c.ev.map(e=>e[0]==='?'?`<div class="no">${esc(e[1])}<i>${esc(e[2])}</i></div>`:`<div ${e[0].startsWith('n')?`data-note="${e[0]}" role="button" tabindex="0"`:''}>${esc(e[1])}<i>${esc(e[2])}</i></div>`).join('');
+  const cl=CLUES.filter(x=>x.c===id),gotc=cl.filter(x=>(st.clues||{})[x.id]);
+  const ev2=gotc.map(x=>`<div style="border-color:#5a2a2e">${esc(x.l)}<i>${esc(x.d)}</i></div>`).join('')+(gotc.length<cl.length?`<div class="no">Ще ${cl.length-gotc.length} в записці<i>Перечитай і підкресли</i></div>`:'');
+  const have=c.ev.filter(e=>e[0]!=='?').length+gotc.length+(solved?1:0),need=c.ev.length+cl.length+1;
+  const ready=c.q.need.every(k=>(st.clues||{})[k]);
+  const q=!solved&&!ready?`<div class="q"><p><b>Висновок:</b> ${esc(c.q.p)}</p><p style="color:var(--dim)">${esc(c.q.hintNeed)}</p></div>`:solved?`<div class="q ok"><p><b>${esc(c.q.p)}</b></p><p>${esc(c.q.ok)}</p></div>`:`<div class="q"><p><b>Висновок:</b> ${esc(c.q.p)}</p><div class="opts">${c.q.o.map((t,i)=>`<button data-c="${id}" data-a="${i}">${esc(t)}</button>`).join('')}</div></div>`;
+  return `<div class="case"><div class="pic">${pic(id)}</div><div><h4>${esc(c.t)}</h4><p class="vic">${esc(c.vic)}</p><div class="ev">${ev}${ev2}</div>${q}<div class="theory"><span>Нитки до розплати</span><div class="meter"><span style="width:${Math.round(have/need*100)}%"></span></div><span>${have}/${need}</span></div></div></div>`}).join('');
+ return `<h2 class="vh">Картини</h2><p class="sub">Кожна картина — чия-небудь смерть. Я малюю їх не сам.</p>${list||'<p>Полотна поки чисті.</p>'}`;
+}
+function vPeople(){
+ const got=PPL_ORDER.filter(p=>st.ppl.includes(p));
+ return `<h2 class="vh">Люди</h2><p class="sub">Живі й не дуже.</p><div class="list">${got.map(p=>`<div class="item"><span class="av">${av(PPL[p][2])}</span><span><h4>${esc(PPL[p][0])}</h4><p>${esc(PPL[p][1])}</p></span></div>`).join('')}<div class="item ghost"><span class="av"></span><span><h4>Хтось ще</h4><p>У цьому будинку на кожному поверсі є такі самі жертви.</p></span></div></div>`;
+}
+function vPhone(){
+ const chat=st.sms.includes('sergey')?`<h3 class="chap">Сергій</h3>${SMS.sergey.map(m=>`<div class="msg ${m[0]?'me':''}">${esc(m[1])}</div>`).join('')}`:'<p class="sub">Ніхто не пише. Як завжди.</p>';
+ const bad='';
+ return `<h2 class="vh">Телефон</h2><p class="sub">Останнє листування — позавчора.</p>${bad}${chat}`;
+}
+function vBoard(){
+ const n=Object.keys(st.ded).length;
+ const pins=st.cases.map((c,i)=>`<rect x="${40+i*130}" y="40" width="90" height="110" fill="#cbb89a" stroke="#3a2a1c" stroke-width="4"/><circle cx="${85+i*130}" cy="44" r="6" fill="#c3141b"/>`).join('');
+ const four=[0,1,2,3].map(i=>`<g transform="translate(${470+i*55} 120)"><circle cx="0" cy="-34" r="14" fill="#000"/><path d="M-20 40 Q0 -26 20 40Z" fill="#000"/></g>`).join('');
+ const threads=st.cases.map((c,i)=>`<path d="M${85+i*130} 44 Q${330} ${170+i*20} ${520+i*40} 90" stroke="#c3141b" stroke-width="2" fill="none" opacity="${st.ded[CASES[c].q.id]?0.9:0.25}"/>`).join('');
+ return `<h2 class="vh">Слідча дошка</h2><p class="sub">Закрита, доки всі душі не розкажуть свої історії.</p><div class="board"><svg viewBox="0 0 720 220"><rect width="720" height="220" fill="#1b1311"/>${pins}${threads}${four}<text x="560" y="205" text-anchor="middle" fill="#8f7d7d" font-size="16">хто ці четверо?</text></svg><p>Ниток зв'язано: ${n}. Кожен правильний висновок тягне нитку від картини до чотирьох тіней.</p></div>${st.mys.length?`<h3 class="chap">Головна загадка</h3><div class="list">${st.mys.map(m=>`<div class="item"><span class="av" style="background:#2a1215"></span><span><p style="color:var(--ink)">${esc(MYS.find(x=>x[0]===m)[1])}</p></span></div>`).join('')}</div>`:''}`;
+}
+
+$('view').addEventListener('click',e=>{
+ const nb=e.target.closest('[data-note]');if(nb){openNote(nb.dataset.note);return}
+ const cb=e.target.closest('button[data-c]');if(cb){const c=CASES[cb.dataset.c];if(+cb.dataset.a===c.q.a){st.ded[c.q.id]=1;toast('Нитка натягнулася. Висновок правильний.');render()}else toast(c.q.no);return}
+ const z=e.target.closest('button[data-z]');if(z){const k=+z.dataset.z;st.vz[k]=(st.vz[k]+2)%5-1;render();return}
+ if(e.target.closest('#vzNote')){openNote('n1');return}
+ if(e.target.closest('#vzGo')){if(st.vz[0]===0&&st.vz[1]===3&&[st.vz[2],st.vz[3]].sort().join()==='1,2'){st.sc='s8';toast('Видіння тримається. Дві години — і картина готова.');render();scrollTo(0,0)}else toast(st.vz.includes(-1)?'Не всі постаті на місці.':'Видіння розпливається. Хто в записці сидить у кріслі, хто біля нього, а хто шепочеться?');return}
+ const b=e.target.closest('button[data-i]');if(b)pick(+b.dataset.i);
+});
+function pick(i){
+ const o=SC[st.sc].o[i];const f=o[2]||{};
+ if(o[1]==='RESET'){st=fresh();show();scrollTo(0,0);return}
+ if(f.need&&!st.inv[f.need]&&!st.cases.includes(f.need)){toast(f.lockmsg);return}
+ if(f.give)st.inv[f.give]=1;
+ st.vis=st.vis||{};st.vis[st.sc+':'+i]=1;
+ if(f.ppl&&!st.ppl.includes(f.ppl))st.ppl.push(f.ppl);
+ if(f.sms&&!st.sms.includes(f.sms))st.sms.push(f.sms);
+ if(f.mys&&!st.mys.includes(f.mys))st.mys.push(f.mys);
+ if(f.case&&!st.cases.includes(f.case))st.cases.push(f.case);
+ if(f.msg)toast(f.msg);
+ const moved=o[1]!==st.sc;st.sc=o[1];
+ if(f.open)st.view='cases';
+ render();
+ if(f.note)openNote(f.note);
+  if(moved)scrollTo(0,0);
+}
+
+function openNote(id){const n=NOTES[id];st.seen[id]=1;st.clues=st.clues||{};save();
+ const mine=CLUES.filter(c=>c.n===id),got=mine.filter(c=>st.clues[c.id]).length;
+ const parts=n.text.replace(/([.!?»])\s+/g,'$1\u0001').split('\u0001').map(t=>{const k=mine.find(c=>t.includes(c.m));return `<span class="s ${k&&st.clues[k.id]?'hl':''}" ${k?`data-k="${k.id}"`:''}>${esc(t)}</span>`}).join(' ');
+ $('paper').innerHTML=`<div class="num">${esc(n.num)} · <span id="clueCount">знайдено доказів: ${got} з ${mine.length}</span></div><p class="how">Торкайся речень, які можуть бути доказами.</p>${parts}<span class="curse">Розплата — не за горами</span>`;$('ovNote').classList.add('on');$('ovNote').scrollTop=0}
+$('paper').addEventListener('click',e=>{const sp=e.target.closest('.s');if(!sp)return;
+ const k=sp.dataset.k;
+ if(!k){sp.classList.remove('miss');void sp.offsetWidth;sp.classList.add('miss');return}
+ if(st.clues[k])return;
+ st.clues[k]=1;sp.classList.add('hl');const c=CLUES.find(x=>x.id===k);
+ const mine=CLUES.filter(x=>x.n===c.n);$('clueCount').textContent=`знайдено доказів: ${mine.filter(x=>st.clues[x.id]).length} з ${mine.length}`;
+ toast('Доказ: '+c.l);save();
+});
+$('cNote').onclick=()=>{$('ovNote').classList.remove('on');render()};
+
+/* ---------- Хорор-браузер ---------- */
+function ring(){$('callLine').textContent='';$('callRow').hidden=false;$('call').classList.add('on')}
+function endCall(t){$('callRow').hidden=true;$('callLine').textContent=t;setTimeout(()=>{$('call').classList.remove('on');st.called=1;if(!st.mys.includes('m4'))st.mys.push('m4');render();toast('Пропущений виклик. Загляни в телефон.')},2600)}
+$('cAns').onclick=()=>{$('callLine').textContent='…шшш…';setTimeout(()=>endCall('«Ти отримав записку?»'),1400)};
+$('cDecl').onclick=()=>endCall('Виклик скинуто. Але телефон ще секунду світився.');
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{
+ if(st.gate!==2||!st.seen.n1)return;
+ if(document.hidden){hiddenAt=Date.now();document.title='Розплата — не за горами'}
+ else{document.title='Обитель нетлінних';if(Date.now()-hiddenAt>4000&&!st.away){st.away=1;save();toast('Поки тебе не було, книга сама перегорнулася на іншу сторінку.')}}
+});
+setInterval(()=>{if(st.gate===2&&st.seen.n1&&st.view==='story'&&Math.random()<.35){$('flash').classList.add('on');setTimeout(()=>$('flash').classList.remove('on'),180)}},12000);
+document.addEventListener('pointermove',e=>{const p=$('pupil');if(!p)return;p.setAttribute('cx',17+Math.max(-5,Math.min(5,(e.clientX/innerWidth-.5)*12)));p.setAttribute('cy',10+Math.max(-2,Math.min(2,(e.clientY/innerHeight-.5)*6)))});
+function light(e){const a=e.target.closest&&e.target.closest('#artBox');if(!a)return;const r=a.getBoundingClientRect();const t=e.touches?e.touches[0]:e;a.style.setProperty('--lx',(t.clientX-r.left)+'px');a.style.setProperty('--ly',(t.clientY-r.top)+'px')}
+$('view').addEventListener('pointermove',light);$('view').addEventListener('pointerdown',light);$('view').addEventListener('touchmove',light,{passive:true});
+$('bReset').onclick=()=>{st=fresh();show();scrollTo(0,0)};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('ovNote').classList.remove('on')});
+
+function COVER(){return `<svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="cg"><stop offset="0" stop-color="#ffb347" stop-opacity=".45"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs><rect width="800" height="500" fill="#1a110c"/><g opacity=".25" stroke="#0d0805" stroke-width="3">${[60,140,230,330,420].map(y=>`<path d="M0 ${y} Q400 ${y+18} 800 ${y}"/>`).join('')}</g><circle cx="610" cy="150" r="260" fill="url(#cg)"/><g transform="rotate(-8 330 280)"><rect x="200" y="150" width="270" height="210" fill="#e8e0cf"/><rect x="200" y="150" width="14" height="210" fill="#cbbfa6"/><path d="M230 200H440M230 225H430M230 250H445M230 275H420" stroke="#9b8f7b" stroke-width="3"/><text x="240" y="330" font-family="Caveat,cursive" font-size="30" fill="#c3141b">Розплата — не за горами</text></g><rect x="595" y="120" width="30" height="120" rx="4" fill="#efe4cf"/><path d="M610 78 C598 100 600 112 610 120 C620 112 622 100 610 78Z" fill="#ffcf73" class="fl"/><path d="M560 240 H660 L648 280 H572Z" fill="#6b4d36"/><g transform="rotate(10 140 380)"><rect x="70" y="300" width="140" height="170" fill="#f3efe6"/><rect x="82" y="312" width="116" height="118" fill="#111723"/><rect x="118" y="322" width="44" height="108" fill="#1f2633"/>${Array.from({length:8},(_,r)=>`<rect x="124" y="${328+r*12}" width="6" height="5" fill="${r===4?'#d9a75c':'#2b3342'}"/><rect x="138" y="${328+r*12}" width="6" height="5" fill="#2b3342"/><rect x="152" y="${328+r*12}" width="6" height="5" fill="${r===2?'#d9a75c':'#2b3342'}"/>`).join('')}<text x="140" y="456" text-anchor="middle" font-family="Caveat,cursive" font-size="20" fill="#3a3028">16 поверхів</text></g><g transform="rotate(-20 640 400)"><circle cx="600" cy="400" r="18" fill="none" stroke="#b39a5a" stroke-width="6"/><rect x="616" y="396" width="70" height="8" fill="#b39a5a"/><rect x="676" y="404" width="6" height="12" fill="#b39a5a"/><rect x="560" y="420" width="70" height="40" rx="4" fill="#d8c9a6"/><text x="595" y="446" text-anchor="middle" font-family="Caveat,cursive" font-size="20" fill="#3a3028">9 поверх</text></g></svg>`}
+
+const css=document.createElement('style');css.textContent='.fl{animation:fl 1.6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}@keyframes fl{to{opacity:.75;transform:scale(1.05)}}.snow{animation:sn 9s linear infinite}@keyframes sn{to{transform:translateY(40px)}}';document.head.appendChild(css);
+show();
+}
+</script>
+</body>
+</html>
