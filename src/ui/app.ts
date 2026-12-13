@@ -28,11 +28,21 @@ import type { AskInfo } from '../sync/reconcile';
 import { initEye } from '../fx/eye';
 import { initDarkness } from '../fx/darkness';
 import { initTitle } from '../fx/title';
-import { initFlash } from '../fx/flash';
+import { initFlash, pressureOpacity } from '../fx/flash';
+import {
+  LocalSettings,
+  TEXT_SCALES,
+  applySettings,
+  defaultSettings,
+  type Settings,
+} from '../settings/settings';
+import { pullSettings, pushSettings } from '../sync/settingsSync';
+import type { ProfileApi } from '../settings/profileApi';
 
 export interface CloudDeps {
   auth: AuthService;
   makeStore: (userId: string) => Store;
+  profiles: ProfileApi;
 }
 
 export class App {
@@ -41,6 +51,9 @@ export class App {
   private readonly saver: Autosaver;
   private session: CloudSession | null = null;
   private notice = '';
+  private readonly localSettings = new LocalSettings();
+  private settings: Settings = defaultSettings();
+  private settingsAt = 0;
   private askResolve: ((pick: 'local' | 'cloud') => void) | null = null;
 
   constructor(
@@ -65,6 +78,7 @@ export class App {
   }
 
   async boot(): Promise<void> {
+    this.loadSettings();
     document.title = this.story.title;
     this.root.innerHTML = shellHtml(this.story, { profile: CHROME.guest });
     const rec = await this.store.load(this.story.id);
@@ -97,6 +111,7 @@ export class App {
     initFlash({
       active: () => this.state.gate === 2 && this.state.view === 'story',
       pressure: () => this.state.pressure,
+      calm: () => this.settings.calm,
     });
     window.addEventListener('pagehide', () => void this.saver.flush());
     document.addEventListener('visibilitychange', () => {
@@ -125,6 +140,7 @@ export class App {
         this.show();
       },
       flushLocal: () => this.saver.flush(),
+      afterLogin: (user) => this.syncSettings(user.id),
       onChange: () => this.refreshProfile(),
     });
     await this.session.start();
@@ -156,8 +172,65 @@ export class App {
     byId('ovProfile').classList.add('on');
   }
 
+  private prefersReduced(): boolean {
+    try {
+      return matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch {
+      return false;
+    }
+  }
+
+  private loadSettings(): void {
+    const fallback = defaultSettings(this.prefersReduced());
+    const saved = this.localSettings.load(fallback);
+    this.settings = saved?.settings ?? fallback;
+    this.settingsAt = saved?.updatedAt ?? 0;
+    applySettings(this.settings, document.documentElement);
+  }
+
+  private paintPressure(): void {
+    const v = pressureOpacity(this.state.pressure, this.settings.calm);
+    byId('pressure').style.setProperty('--pressure', String(v));
+  }
+
+  private setSettings(next: Settings): void {
+    this.settings = next;
+    this.settingsAt = Date.now();
+    applySettings(next, document.documentElement);
+    this.localSettings.save({ settings: next, updatedAt: this.settingsAt });
+    this.paintPressure();
+    const user = this.session?.user;
+    if (user && this.cloud) {
+      void pushSettings(this.cloud.profiles, user.id, next)
+        .then((at) => {
+          this.settingsAt = at;
+          this.localSettings.save({ settings: this.settings, updatedAt: at });
+        })
+        .catch(() => undefined);
+    }
+    if (!this.askResolve) this.openProfile();
+  }
+
+  /** Після входу зводить налаштування з профілем; збій не впливає на синхронізацію прогресу. */
+  private async syncSettings(userId: string): Promise<void> {
+    if (!this.cloud) return;
+    const fallback = defaultSettings(this.prefersReduced());
+    const local = this.localSettings.load(fallback);
+    const res = await pullSettings(this.cloud.profiles, userId, local, fallback);
+    if (!res) return;
+    this.settings = res.settings;
+    this.settingsAt = res.updatedAt;
+    applySettings(res.settings, document.documentElement);
+    this.localSettings.save(res);
+    this.paintPressure();
+  }
+
   private settingsHtml(): string {
-    return '';
+    const sizes = TEXT_SCALES.map(
+      (_, i) =>
+        `<button data-size="${i}" aria-pressed="${this.settings.textScale === i}">${esc(CHROME.textSizes[i] ?? '')}</button>`,
+    ).join('');
+    return `<h3 class="chap">${esc(CHROME.settings)}</h3><p>${esc(CHROME.textSize)}</p><div class="sizes">${sizes}</div><label class="opt"><input type="checkbox" id="cCalm"${this.settings.calm ? ' checked' : ''}><span>${esc(CHROME.calm)}</span></label><p class="sub">${esc(CHROME.calmHint)}</p>`;
   }
 
   private async onProfileClick(e: Event): Promise<void> {
@@ -170,6 +243,8 @@ export class App {
       done(pick.dataset.pick === 'local' ? 'local' : 'cloud');
       return;
     }
+    const size = el.closest<HTMLElement>('[data-size]');
+    if (size) return this.setSettings({ ...this.settings, textScale: Number(size.dataset.size) });
     const act = el.closest<HTMLElement>('[data-act]')?.dataset.act;
     if (act === 'close') return byId('ovProfile').classList.remove('on');
     try {
@@ -217,7 +292,7 @@ export class App {
     byId('vGate').hidden = s.gate !== 0;
     byId('vCover').hidden = s.gate !== 1;
     byId('vApp').hidden = s.gate !== 2;
-    byId('pressure').style.setProperty('--pressure', String(Math.min(0.7, s.pressure * 0.15)));
+    this.paintPressure();
     if (s.gate === 2) this.render();
     this.save();
   }
@@ -225,10 +300,7 @@ export class App {
   private render(): void {
     byId('tabs').innerHTML = renderTabs(this.ctx());
     byId('view').innerHTML = renderView(this.ctx());
-    byId('pressure').style.setProperty(
-      '--pressure',
-      String(Math.min(0.7, this.state.pressure * 0.15)),
-    );
+    this.paintPressure();
     this.save();
   }
 
@@ -307,6 +379,10 @@ export class App {
       this.openProfile();
     });
     byId('profile').addEventListener('click', (e) => void this.onProfileClick(e));
+    byId('profile').addEventListener('change', (e) => {
+      const box = (e.target as Element).closest<HTMLInputElement>('#cCalm');
+      if (box) this.setSettings({ ...this.settings, calm: box.checked });
+    });
     byId('profile').addEventListener('submit', (e) => void this.onEmailSubmit(e));
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {

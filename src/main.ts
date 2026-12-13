@@ -6,13 +6,18 @@ import { createSupabase } from './auth/client';
 import { SupabaseAuth } from './auth/auth';
 import { SupabaseStore } from './store/supabaseStore';
 import { supabaseSavesApi } from './store/supabaseApi';
+import { supabaseProfileApi } from './settings/profileApi';
 import { CHROME } from './ui/chrome';
 
 function cloudDeps(): CloudDeps | null {
   const client = createSupabase();
   if (!client) return null;
   const api = supabaseSavesApi(client);
-  return { auth: new SupabaseAuth(client), makeStore: (id) => new SupabaseStore(id, api) };
+  return {
+    auth: new SupabaseAuth(client),
+    makeStore: (id) => new SupabaseStore(id, api),
+    profiles: supabaseProfileApi(client),
+  };
 }
 
 async function main(): Promise<void> {

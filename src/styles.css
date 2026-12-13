@@ -793,3 +793,23 @@ button {
   border-color: var(--moon);
   background: #1c2030;
 }
+
+/* розмір тексту (налаштування) */
+body {
+  font-size: calc(17px * var(--text-scale, 1));
+}
+.paper {
+  font-size: calc(22px * var(--text-scale, 1));
+}
+
+/* «без спалахів і різких ефектів» */
+:root[data-calm] *,
+:root[data-calm] *::before,
+:root[data-calm] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+:root[data-calm] .flash,
+:root[data-calm] .pressure {
+  display: none !important;
+}

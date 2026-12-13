@@ -17,6 +17,8 @@ export interface SessionDeps {
   apply: (state: GameState) => Promise<void>;
   /** Дописує на диск усе, що ще в черзі автозбереження, перед злиттям */
   flushLocal: () => Promise<void>;
+  /** Після успішного входу (налаштування тощо); його збій не впливає на синхронізацію прогресу */
+  afterLogin?: (user: AuthUser) => Promise<void>;
   onChange: () => void;
 }
 
@@ -96,6 +98,12 @@ export class CloudSession {
       this.setStatus('saved');
     } catch {
       this.setStatus('offline');
+      return;
+    }
+    try {
+      await this.d.afterLogin?.(u);
+    } catch {
+      /* налаштування синхронізуються пізніше */
     }
   }
 }
