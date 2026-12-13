@@ -20,23 +20,44 @@ import { esc, byId } from './dom';
 import { toast } from './toast';
 import { renderTabs, renderView, type Ctx } from './views';
 import { shellHtml } from './shell';
+import { CHROME } from './chrome';
+import { renderAsk, renderProfile } from './profile';
+import type { AuthService } from '../auth/auth';
+import { CloudSession } from '../sync/session';
+import type { AskInfo } from '../sync/reconcile';
 import { initEye } from '../fx/eye';
 import { initDarkness } from '../fx/darkness';
 import { initTitle } from '../fx/title';
 import { initFlash } from '../fx/flash';
 
+export interface CloudDeps {
+  auth: AuthService;
+  makeStore: (userId: string) => Store;
+}
+
 export class App {
   private state: GameState;
   private gateTries = 0;
   private readonly saver: Autosaver;
+  private session: CloudSession | null = null;
+  private notice = '';
+  private askResolve: ((pick: 'local' | 'cloud') => void) | null = null;
 
   constructor(
     private readonly root: HTMLElement,
     private readonly content: Content,
     private readonly store: Store,
+    private readonly cloud: CloudDeps | null = null,
   ) {
     this.state = createInitialState(content.story.startScene);
-    this.saver = new Autosaver({ storyId: content.story.id, local: store });
+    this.saver = new Autosaver({
+      storyId: content.story.id,
+      local: store,
+      cloud: () => this.session?.store() ?? null,
+      onStatus: (s) => {
+        if (this.session?.user) this.session.setStatus(s);
+      },
+    });
   }
 
   private get story(): Content['story'] {
@@ -45,7 +66,7 @@ export class App {
 
   async boot(): Promise<void> {
     document.title = this.story.title;
-    this.root.innerHTML = shellHtml(this.story);
+    this.root.innerHTML = shellHtml(this.story, { profile: CHROME.guest });
     const rec = await this.store.load(this.story.id);
     const raw = rec?.state;
     const sceneId =
@@ -82,6 +103,97 @@ export class App {
       if (document.hidden) void this.saver.flush();
     });
     this.show();
+    await this.startCloud();
+  }
+
+  /** Вхід необов'язковий: без ключів Supabase гра працює як гість. */
+  private async startCloud(): Promise<void> {
+    if (!this.cloud) return;
+    this.session = new CloudSession({
+      auth: this.cloud.auth,
+      makeStore: this.cloud.makeStore,
+      local: this.store,
+      storyId: this.story.id,
+      migrate: () => ({
+        startScene: this.story.startScene,
+        isKnownScene: (id) => Boolean(this.content.scenes[id]),
+      }),
+      choose: (info) => this.askPlayer(info),
+      apply: async (state) => {
+        await this.safeEnsure(state.scene);
+        this.state = state;
+        this.show();
+      },
+      flushLocal: () => this.saver.flush(),
+      onChange: () => this.refreshProfile(),
+    });
+    await this.session.start();
+  }
+
+  private askPlayer(info: AskInfo): Promise<'local' | 'cloud'> {
+    byId('profile').innerHTML = renderAsk(info);
+    byId('ovProfile').classList.add('on');
+    return new Promise((resolve) => {
+      this.askResolve = resolve;
+    });
+  }
+
+  private refreshProfile(): void {
+    const user = this.session?.user ?? null;
+    const btn = document.getElementById('bProfile');
+    if (btn) btn.textContent = user ? (user.name ?? user.email ?? CHROME.profile) : CHROME.guest;
+    if (byId('ovProfile').classList.contains('on') && !this.askResolve) this.openProfile();
+  }
+
+  private openProfile(): void {
+    byId('profile').innerHTML = renderProfile({
+      cloudAvailable: this.cloud !== null,
+      user: this.session?.user ?? null,
+      status: this.session?.status ?? 'idle',
+      notice: this.notice,
+      settingsHtml: this.settingsHtml(),
+    });
+    byId('ovProfile').classList.add('on');
+  }
+
+  private settingsHtml(): string {
+    return '';
+  }
+
+  private async onProfileClick(e: Event): Promise<void> {
+    const el = e.target as Element;
+    const pick = el.closest<HTMLElement>('[data-pick]');
+    if (pick && this.askResolve) {
+      const done = this.askResolve;
+      this.askResolve = null;
+      byId('ovProfile').classList.remove('on');
+      done(pick.dataset.pick === 'local' ? 'local' : 'cloud');
+      return;
+    }
+    const act = el.closest<HTMLElement>('[data-act]')?.dataset.act;
+    if (act === 'close') return byId('ovProfile').classList.remove('on');
+    try {
+      if (act === 'google') await this.cloud?.auth.signInGoogle();
+      else if (act === 'signout') await this.session?.signOut();
+      else if (act === 'retry') await this.session?.retry();
+    } catch {
+      this.notice = CHROME.authFail;
+      this.openProfile();
+    }
+  }
+
+  private async onEmailSubmit(e: Event): Promise<void> {
+    e.preventDefault();
+    const email = byId<HTMLInputElement>('iEmail').value.trim();
+    if (!/^\S+@\S+\.\S+$/.test(email)) this.notice = CHROME.emailBad;
+    else
+      try {
+        await this.cloud?.auth.signInEmail(email);
+        this.notice = CHROME.emailSent;
+      } catch {
+        this.notice = CHROME.authFail;
+      }
+    this.openProfile();
   }
 
   private async safeEnsure(sceneId: string): Promise<void> {
@@ -190,8 +302,17 @@ export class App {
     byId('view').addEventListener('click', (e) => void this.onViewClick(e));
     byId('paper').addEventListener('click', (e) => this.onPaperClick(e));
     byId('cNote').onclick = () => this.closeNote();
+    document.getElementById('bProfile')?.addEventListener('click', () => {
+      this.notice = '';
+      this.openProfile();
+    });
+    byId('profile').addEventListener('click', (e) => void this.onProfileClick(e));
+    byId('profile').addEventListener('submit', (e) => void this.onEmailSubmit(e));
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') this.closeNote();
+      if (e.key === 'Escape') {
+        this.closeNote();
+        if (!this.askResolve) byId('ovProfile').classList.remove('on');
+      }
     });
     byId('bReset').onclick = () => {
       this.state = { ...createInitialState(this.story.startScene), gate: 2 };

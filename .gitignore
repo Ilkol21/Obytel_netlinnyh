@@ -2,3 +2,7 @@ node_modules
 dist
 *.log
 docs/book.pdf
+.env
+.env.*
+!.env.example
+.vercel
