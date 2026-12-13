@@ -1,4 +1,4 @@
-/** Зрідка спалах червоного напису. Частішає з тиском Чорного Ангела. */
+/** Зрідка спалах червоного напису. Частішає з тиском антагоніста. */
 export const flashChance = (pressure: number): number => Math.min(0.8, 0.35 + pressure * 0.1);
 
 export function initFlash(opts: { active: () => boolean; pressure: () => number }): void {

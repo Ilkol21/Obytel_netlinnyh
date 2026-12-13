@@ -100,8 +100,10 @@ export function artSvg(ref: ArtRef): string {
   return (draw as (p: Params) => string)(ref.params ?? {});
 }
 
-/** Стіл на обкладинці: книга, свічка, фото 16-поверхівки, ключ «9 поверх». */
-export function coverSvg(): string {
+/** Стіл на обкладинці; написи беруться зі story.json. */
+export function coverSvg(labels: Record<string, string>): string {
+  const label = (k: string): string =>
+    (labels[k] ?? '').replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   const lines = [60, 140, 230, 330, 420]
     .map((y) => `<path d="M0 ${y} Q400 ${y + 18} 800 ${y}"/>`)
     .join('');
@@ -110,14 +112,14 @@ export function coverSvg(): string {
     (_, r) =>
       `<rect x="124" y="${328 + r * 12}" width="6" height="5" fill="${r === 4 ? '#d9a75c' : '#2b3342'}"/><rect x="138" y="${328 + r * 12}" width="6" height="5" fill="#2b3342"/><rect x="152" y="${328 + r * 12}" width="6" height="5" fill="${r === 2 ? '#d9a75c' : '#2b3342'}"/>`,
   ).join('');
-  return `<svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="cg"><stop offset="0" stop-color="#ffb347" stop-opacity=".45"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs><rect width="800" height="500" fill="#1a110c"/><g opacity=".25" stroke="#0d0805" stroke-width="3">${lines}</g><circle cx="610" cy="150" r="260" fill="url(#cg)"/><g transform="rotate(-8 330 280)"><rect x="200" y="150" width="270" height="210" fill="#e8e0cf"/><rect x="200" y="150" width="14" height="210" fill="#cbbfa6"/><path d="M230 200H440M230 225H430M230 250H445M230 275H420" stroke="#9b8f7b" stroke-width="3"/><text x="240" y="330" font-family="Caveat,cursive" font-size="30" fill="#c3141b">Розплата — не за горами</text></g><rect x="595" y="120" width="30" height="120" rx="4" fill="#efe4cf"/><path d="M610 78 C598 100 600 112 610 120 C620 112 622 100 610 78Z" fill="#ffcf73" class="fl"/><path d="M560 240 H660 L648 280 H572Z" fill="#6b4d36"/><g transform="rotate(10 140 380)"><rect x="70" y="300" width="140" height="170" fill="#f3efe6"/><rect x="82" y="312" width="116" height="118" fill="#111723"/><rect x="118" y="322" width="44" height="108" fill="#1f2633"/>${windows}<text x="140" y="456" text-anchor="middle" font-family="Caveat,cursive" font-size="20" fill="#3a3028">16 поверхів</text></g><g transform="rotate(-20 640 400)"><circle cx="600" cy="400" r="18" fill="none" stroke="#b39a5a" stroke-width="6"/><rect x="616" y="396" width="70" height="8" fill="#b39a5a"/><rect x="676" y="404" width="6" height="12" fill="#b39a5a"/><rect x="560" y="420" width="70" height="40" rx="4" fill="#d8c9a6"/><text x="595" y="446" text-anchor="middle" font-family="Caveat,cursive" font-size="20" fill="#3a3028">9 поверх</text></g></svg>`;
+  return `<svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="cg"><stop offset="0" stop-color="#ffb347" stop-opacity=".45"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs><rect width="800" height="500" fill="#1a110c"/><g opacity=".25" stroke="#0d0805" stroke-width="3">${lines}</g><circle cx="610" cy="150" r="260" fill="url(#cg)"/><g transform="rotate(-8 330 280)"><rect x="200" y="150" width="270" height="210" fill="#e8e0cf"/><rect x="200" y="150" width="14" height="210" fill="#cbbfa6"/><path d="M230 200H440M230 225H430M230 250H445M230 275H420" stroke="#9b8f7b" stroke-width="3"/><text x="240" y="330" font-family="Caveat,cursive" font-size="30" fill="#c3141b">${label('bookCurse')}</text></g><rect x="595" y="120" width="30" height="120" rx="4" fill="#efe4cf"/><path d="M610 78 C598 100 600 112 610 120 C620 112 622 100 610 78Z" fill="#ffcf73" class="fl"/><path d="M560 240 H660 L648 280 H572Z" fill="#6b4d36"/><g transform="rotate(10 140 380)"><rect x="70" y="300" width="140" height="170" fill="#f3efe6"/><rect x="82" y="312" width="116" height="118" fill="#111723"/><rect x="118" y="322" width="44" height="108" fill="#1f2633"/>${windows}<text x="140" y="456" text-anchor="middle" font-family="Caveat,cursive" font-size="20" fill="#3a3028">${label('building')}</text></g><g transform="rotate(-20 640 400)"><circle cx="600" cy="400" r="18" fill="none" stroke="#b39a5a" stroke-width="6"/><rect x="616" y="396" width="70" height="8" fill="#b39a5a"/><rect x="676" y="404" width="6" height="12" fill="#b39a5a"/><rect x="560" y="420" width="70" height="40" rx="4" fill="#d8c9a6"/><text x="595" y="446" text-anchor="middle" font-family="Caveat,cursive" font-size="20" fill="#3a3028">${label('key')}</text></g></svg>`;
 }
 
-/** Портрет на картці справи. */
-export function caseThumb(caseId: string): string {
+/** Мініатюра на картці справи (ключ — поле thumb у cases.json). */
+export function caseThumb(key: string): string {
   const fig = (x: number, h: number, c: string): string =>
     `<circle cx="${x}" cy="${150 - h - 9}" r="9" fill="${c}"/><path d="M${x - 12} 150 Q${x} ${150 - h} ${x + 12} 150Z" fill="${c}"/>`;
-  if (caseId === 'c1')
+  if (key === 'family')
     return `<svg viewBox="0 0 120 160"><rect width="120" height="160" fill="#cbb89a"/>${fig(25, 80, '#3b3036')}${fig(52, 72, '#6e3940')}${fig(78, 50, '#45546b')}${fig(100, 42, '#8a6a3b')}</svg>`;
   return `<svg viewBox="0 0 120 160"><rect width="120" height="160" fill="#b8bcc6"/><text x="60" y="88" text-anchor="middle" font-size="44" fill="#7c8190">?</text></svg>`;
 }

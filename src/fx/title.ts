@@ -1,9 +1,9 @@
-export const TITLE = 'Обитель нетлінних';
-export const AWAY_TITLE = 'Розплата — не за горами';
 const AWAY_NOTICE_MS = 4000;
 
-/** Назва вкладки при відході; повертає true, якщо варто показати повідомлення про повернення. */
+/** Назва вкладки при відході; після довгої відсутності показуємо повідомлення. */
 export function initTitle(opts: {
+  title: string;
+  awayTitle: string;
   active: () => boolean;
   alreadyNoticed: () => boolean;
   onNotice: () => void;
@@ -13,9 +13,9 @@ export function initTitle(opts: {
     if (!opts.active()) return;
     if (document.hidden) {
       hiddenAt = Date.now();
-      document.title = AWAY_TITLE;
+      document.title = opts.awayTitle;
     } else {
-      document.title = TITLE;
+      document.title = opts.title;
       if (Date.now() - hiddenAt > AWAY_NOTICE_MS && !opts.alreadyNoticed()) opts.onNotice();
     }
   });

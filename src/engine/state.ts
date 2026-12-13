@@ -1,16 +1,15 @@
 import type { GameState, TabId } from '../types';
 
 export const STATE_VERSION = 1;
-export const START_SCENE = 'ch00.snow';
 
 const TABS: TabId[] = ['story', 'book', 'cases', 'people', 'phone', 'board'];
 
-export function createInitialState(): GameState {
+export function createInitialState(startScene: string): GameState {
   return {
     stateVersion: STATE_VERSION,
     gate: 0,
     view: 'story',
-    scene: START_SCENE,
+    scene: startScene,
     items: {},
     cases: [],
     deduced: {},
@@ -27,11 +26,45 @@ export function createInitialState(): GameState {
   };
 }
 
-/** Міграції зі старих версій стану: ключ — версія, з якої мігруємо. */
-const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => Record<string, unknown>> = {};
+export type RawState = Record<string, unknown>;
+/** Міграція піднімає стан рівно на одну версію: ключ реєстру — версія, З якої мігруємо. */
+export type Migration = (raw: RawState) => RawState;
 
-const isRecord = (v: unknown): v is Record<string, unknown> =>
+/** Реєстр міграцій. Порожній, доки схема стану не змінювалася після v1. */
+export const MIGRATIONS: Record<number, Migration> = {};
+
+export const isRecord = (v: unknown): v is RawState =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/**
+ * Піднімає сирий стан до версії `target` ланцюжком міграцій.
+ * null — стан не можна мігрувати (немає версії, прогалина в ланцюжку, версія з майбутнього,
+ * міграція кинула помилку або повернула сміття).
+ */
+export function runMigrations(
+  raw: unknown,
+  target: number = STATE_VERSION,
+  migrations: Record<number, Migration> = MIGRATIONS,
+): RawState | null {
+  if (!isRecord(raw)) return null;
+  let version = raw.stateVersion;
+  if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) return null;
+  if (version > target) return null;
+  let cur: RawState = raw;
+  while (version < target) {
+    const step = migrations[version];
+    if (!step) return null;
+    try {
+      const next = step(cur);
+      if (!isRecord(next)) return null;
+      cur = { ...next, stateVersion: version + 1 };
+    } catch {
+      return null;
+    }
+    version += 1;
+  }
+  return cur;
+}
 
 const strArray = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
@@ -42,29 +75,27 @@ const flags = (v: unknown): Record<string, true> => {
   return out;
 };
 
-/**
- * Будь-який невалідний або застарілий стан дає безпечний старт, а не порожній екран.
- * `isKnownScene` — чи існує сцена в контенті (захист від збережених id зниклих сцен).
- */
-export function migrateState(
-  raw: unknown,
-  isKnownScene: (id: string) => boolean = () => true,
-): GameState {
-  const fresh = createInitialState();
-  if (!isRecord(raw)) return fresh;
+export interface MigrateOptions {
+  startScene: string;
+  /** Чи існує сцена в контенті (захист від збережених id зниклих сцен). */
+  isKnownScene?: (id: string) => boolean;
+  migrations?: Record<number, Migration>;
+}
 
-  let cur: Record<string, unknown> = raw;
-  let version = typeof cur.stateVersion === 'number' ? cur.stateVersion : 0;
-  while (version < STATE_VERSION) {
-    const step = MIGRATIONS[version];
-    if (!step) return fresh;
-    cur = step(cur);
-    version += 1;
-  }
-  if (version !== STATE_VERSION) return fresh;
+/** Будь-який невалідний або застарілий стан дає безпечний старт, а не порожній екран. */
+export function migrateState(raw: unknown, opts: MigrateOptions): GameState {
+  return tryMigrateState(raw, opts) ?? createInitialState(opts.startScene);
+}
 
-  const scene = typeof cur.scene === 'string' && isKnownScene(cur.scene) ? cur.scene : null;
-  if (!scene) return fresh;
+/** Як migrateState, але для непридатного стану повертає null (потрібно для злиття збережень). */
+export function tryMigrateState(raw: unknown, opts: MigrateOptions): GameState | null {
+  const fresh = createInitialState(opts.startScene);
+  const cur = runMigrations(raw, STATE_VERSION, opts.migrations);
+  if (!cur) return null;
+
+  const known = opts.isKnownScene ?? (() => true);
+  const scene = typeof cur.scene === 'string' && known(cur.scene) ? cur.scene : null;
+  if (!scene) return null;
 
   const gate = cur.gate === 1 || cur.gate === 2 ? cur.gate : 0;
   const view = TABS.includes(cur.view as TabId) ? (cur.view as TabId) : 'story';

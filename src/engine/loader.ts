@@ -8,36 +8,28 @@ import type {
   Note,
   Person,
   PhoneCall,
+  StoryMeta,
 } from '../types';
+import { STORY_ID } from '../config';
 
 /** Контент вантажимо через fetch по главах: платні глави потім переїдуть у захищене сховище. */
-const urls = import.meta.glob('/content/**/*.json', {
+const urls = import.meta.glob('/content/stories/*/**/*.json', {
   query: '?url',
   import: 'default',
   eager: true,
 }) as Record<string, string>;
 
 async function getJson<T>(path: string): Promise<T> {
-  const url = urls[`/content/${path}`];
+  const url = urls[`/content/stories/${STORY_ID}/${path}`];
   if (!url) throw new Error(`Немає файлу контенту: ${path}`);
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Не вдалося завантажити ${path}: ${res.status}`);
   return (await res.json()) as T;
 }
 
-export const emptyContent = (): Content => ({
-  index: [],
-  scenes: {},
-  notes: {},
-  cases: {},
-  clues: [],
-  people: [],
-  phone: [],
-  mysteries: [],
-});
-
 export async function loadBase(): Promise<Content> {
-  const [index, notes, cases, clues, people, phone, mysteries] = await Promise.all([
+  const [story, index, notes, cases, clues, people, phone, mysteries] = await Promise.all([
+    getJson<StoryMeta>('story.json'),
     getJson<ChapterIndexEntry[]>('chapters.json'),
     getJson<Note[]>('notes.json'),
     getJson<CaseDef[]>('cases.json'),
@@ -47,6 +39,7 @@ export async function loadBase(): Promise<Content> {
     getJson<Mystery[]>('mysteries.json'),
   ]);
   return {
+    story,
     index,
     scenes: {},
     notes: Object.fromEntries(notes.map((n) => [n.id, n])),

@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { cycleSlot, emptyVision } from '../src/puzzles/vision';
-import { isGateWord, normalizeGateWord } from '../src/puzzles/gate';
+import { isGateWord as isWord, normalizeGateWord } from '../src/puzzles/gate';
 import { boardUnlocked, threadsPulled } from '../src/puzzles/board';
 import { conclusionReady, threadProgress } from '../src/puzzles/deduction';
 import { createInitialState } from '../src/engine/state';
-import { loadContent } from './helpers';
+import { START, loadContent } from './helpers';
+
+const ACCEPTED = loadContent().story.gate.accepted;
+const isGateWord = (w: string): boolean => isWord(w, ACCEPTED);
 
 describe('вхід-акровірш', () => {
   it.each([
@@ -40,7 +43,7 @@ describe('цикл слота видіння', () => {
 
 describe('дошка', () => {
   it('закрита до фіналу', () => {
-    const s = createInitialState();
+    const s = createInitialState(START);
     expect(boardUnlocked(s)).toBe(false);
     expect(boardUnlocked({ ...s, finale: true })).toBe(true);
     expect(threadsPulled({ ...s, deduced: { d1: true } })).toBe(1);
@@ -51,7 +54,7 @@ describe('шкала ниток', () => {
   const content = loadContent();
   const c1 = content.cases.c1!;
   it('росте з доказами та висновком', () => {
-    const s = createInitialState();
+    const s = createInitialState(START);
     expect(threadProgress(c1, content.clues, s)).toEqual({ have: 2, total: 11 });
     const more = {
       ...s,

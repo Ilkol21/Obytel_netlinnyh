@@ -7,13 +7,7 @@ export function normalizeGateWord(input: string): string {
     .replace(/[iиыї]/g, 'і');
 }
 
-const ACCEPTED = ['свічка', 'свічку', 'свічки', 'свічечка', 'свеча', 'свечка'].map(
-  normalizeGateWord,
-);
-
-export function isGateWord(input: string): boolean {
-  return ACCEPTED.includes(normalizeGateWord(input));
+/** Слова-ключі беруться з story.json (gate.accepted). */
+export function isGateWord(input: string, accepted: string[]): boolean {
+  return accepted.map(normalizeGateWord).includes(normalizeGateWord(input));
 }
-
-/** Після двох помилок підсвічуємо перші літери рядків. */
-export const GATE_HINT_AFTER = 2;

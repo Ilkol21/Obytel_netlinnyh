@@ -9,12 +9,12 @@ import {
 } from '../src/engine/engine';
 import { createInitialState } from '../src/engine/state';
 import { checkCondition } from '../src/engine/conditions';
-import { loadContent } from './helpers';
+import { START, loadContent } from './helpers';
 import type { GameState } from '../src/types';
 
 const content = loadContent();
 const at = (scene: string, patch: Partial<GameState> = {}): GameState => ({
-  ...createInitialState(),
+  ...createInitialState(START),
   gate: 2,
   scene,
   ...patch,

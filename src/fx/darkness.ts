@@ -1,4 +1,4 @@
-/** Пляма світла за пальцем: без свічки маленька, зі свічкою велика. */
+/** Пляма світла за пальцем: без джерела світла маленька, з ним — велика. */
 export const LIGHT_RADIUS = { bare: 48, candle: 130 };
 
 export const lightRadius = (hasCandle: boolean): number =>

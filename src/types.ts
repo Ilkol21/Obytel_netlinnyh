@@ -114,6 +114,8 @@ export interface Conclusion {
 
 export interface CaseDef {
   id: string;
+  /** Ключ мініатюри в src/art (family, unknown…) */
+  thumb: string;
   title: string;
   victims: string;
   evidence: EvidenceItem[];
@@ -145,6 +147,7 @@ export interface Mystery {
 }
 
 export interface Content {
+  story: StoryMeta;
   index: ChapterIndexEntry[];
   scenes: Record<string, Scene>;
   notes: Record<string, Note>;
@@ -176,4 +179,90 @@ export interface GameState {
   awayNoticed: boolean;
   /** Дошка відкривається лише у фіналі */
   finale: boolean;
+}
+
+/** Ключі рядків інтерфейсу, які історія має надати в story.json (поле ui). */
+export const UI_KEYS = [
+  'footer',
+  'restart',
+  'closeNote',
+  'noteHow',
+  'noteCurse',
+  'noteCount',
+  'clueToast',
+  'sceneMissing',
+  'lookTip',
+  'darkTip',
+  'visionTip',
+  'visionWho',
+  'visionGo',
+  'rereadNote',
+  'bookTitle',
+  'bookSub',
+  'bookUnreadTitle',
+  'bookUnreadSub',
+  'bookMoreTitle',
+  'bookMoreSub',
+  'casesTitle',
+  'casesSub',
+  'casesEmpty',
+  'conclusion',
+  'threads',
+  'moreInNote',
+  'reread',
+  'deducedOk',
+  'peopleTitle',
+  'peopleSub',
+  'peopleMoreTitle',
+  'peopleMoreSub',
+  'phoneTitle',
+  'phoneSub',
+  'phoneEmpty',
+  'boardTitle',
+  'boardLockedSub',
+  'boardLockedNote',
+  'boardQuestion',
+  'boardPulled',
+  'mysteries',
+] as const;
+export type UiKey = (typeof UI_KEYS)[number];
+
+export interface GateConfig {
+  title: string;
+  hint: string;
+  lines: { initial: string; rest: string }[];
+  accepted: string[];
+  hintAfter: number;
+  placeholder: string;
+  inputLabel: string;
+  submit: string;
+  emptyMsg: string;
+  wrongMsg: string;
+  revealMsg: string;
+}
+
+/** Усе, що називає або описує історію, живе тут, а не в src/. */
+export interface StoryMeta {
+  id: string;
+  title: string;
+  startScene: string;
+  gate: GateConfig;
+  cover: {
+    heading: string;
+    text: string;
+    button: string;
+    labels: Record<string, string>;
+  };
+  tabs: Record<TabId, string>;
+  fx: {
+    awayTitle: string;
+    flashText: string;
+    awayToast: string;
+    /** Предмет, що збільшує пляму світла в темряві */
+    lightItem: string;
+    /** Ефекти вмикаються після прочитання цієї записки */
+    startAfterNote: string;
+  };
+  board: { silhouettes: number };
+  ui: Record<UiKey, string>;
 }

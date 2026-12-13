@@ -1,6 +1,7 @@
 import type { Content, GameState, Scene, SceneOption } from '../types';
 import { checkCondition } from './conditions';
 import { createInitialState } from './state';
+import { t } from '../ui/text';
 import { checkVision } from '../puzzles/vision';
 import { conclusionReady, isCorrect } from '../puzzles/deduction';
 
@@ -36,7 +37,11 @@ export function chooseOption(content: Content, state: GameState, index: number):
   if (!scene || !opt) return { state, toasts: [], moved: false };
 
   if (opt.reset) {
-    return { state: { ...createInitialState(), gate: 2 }, toasts: [], moved: true };
+    return {
+      state: { ...createInitialState(content.story.startScene), gate: 2 },
+      toasts: [],
+      moved: true,
+    };
   }
   if (isOptionLocked(opt, state)) {
     return { state, toasts: opt.lockMsg ? [opt.lockMsg] : [], moved: false };
@@ -96,7 +101,7 @@ export function deduce(
   const next = clone(state);
   if (isCorrect(def, answer)) {
     next.deduced[def.conclusion.id] = true;
-    return { state: next, correct: true, message: 'Нитка натягнулася. Висновок правильний.' };
+    return { state: next, correct: true, message: t(content, 'deducedOk') };
   }
   next.pressure += 1;
   return { state: next, correct: false, message: def.conclusion.no };

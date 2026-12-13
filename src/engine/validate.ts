@@ -1,6 +1,6 @@
 import type { Content } from '../types';
 import { parseCondition } from './conditions';
-import { START_SCENE } from './state';
+import { UI_KEYS } from '../types';
 
 const TABS = ['story', 'book', 'cases', 'people', 'phone', 'board'];
 
@@ -20,7 +20,9 @@ export function validateContent(content: Content, artIds: string[]): string[] {
   const items = new Set<string>();
   for (const s of Object.values(scenes)) for (const o of s.options) if (o.give) items.add(o.give);
 
+  const START_SCENE = content.story.startScene;
   if (!scenes[START_SCENE]) err(`немає стартової сцени ${START_SCENE}`);
+  errors.push(...validateStory(content, artIds, items));
 
   for (const [id, s] of Object.entries(scenes)) {
     const where = `сцена ${id}`;
@@ -76,6 +78,7 @@ export function validateContent(content: Content, artIds: string[]): string[] {
   const conclusionIds = new Set<string>();
   for (const [id, def] of Object.entries(content.cases)) {
     const w = `справа ${id}`;
+    if (!def.thumb) err(`${w}: немає thumb`);
     if (def.id !== id) err(`${w}: id не збігається з ключем`);
     const q = def.conclusion;
     if (conclusionIds.has(q.id)) err(`${w}: дубль id висновку`);
@@ -105,5 +108,24 @@ export function validateContent(content: Content, artIds: string[]): string[] {
   }
   for (const id of Object.keys(scenes)) if (!seen.has(id)) err(`сцена ${id} недосяжна зі старту`);
 
+  return errors;
+}
+
+function validateStory(content: Content, artIds: string[], items: Set<string>): string[] {
+  const errors: string[] = [];
+  const s = content.story;
+  const ui = s.ui as Record<string, unknown>;
+  for (const k of UI_KEYS)
+    if (typeof ui[k] !== 'string' || !ui[k]) errors.push(`story.json: немає ui.${k}`);
+  for (const tab of TABS)
+    if (!(s.tabs as Record<string, string>)[tab]) errors.push(`story.json: немає tabs.${tab}`);
+  if (!s.title) errors.push('story.json: порожній title');
+  if (!s.gate.accepted.length) errors.push('story.json: gate.accepted порожній');
+  if (!s.gate.lines.length) errors.push('story.json: gate.lines порожній');
+  if (!items.has(s.fx.lightItem))
+    errors.push(`story.json: fx.lightItem «${s.fx.lightItem}» ніхто не дає`);
+  if (!content.notes[s.fx.startAfterNote])
+    errors.push(`story.json: fx.startAfterNote «${s.fx.startAfterNote}» — неіснуюча записка`);
+  if (!artIds.length) errors.push('немає жодного ескізу');
   return errors;
 }

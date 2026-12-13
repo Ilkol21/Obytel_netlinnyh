@@ -1,7 +1,8 @@
 import type { Content, GameState } from '../types';
 import type { Store } from '../store/store';
+import { Autosaver } from '../store/autosave';
 import { ensureScene, chapterOf } from '../engine/loader';
-import { createInitialState, migrateState, START_SCENE } from '../engine/state';
+import { createInitialState, migrateState } from '../engine/state';
 import {
   chooseOption,
   currentScene,
@@ -12,8 +13,9 @@ import {
   underlineClue,
   type Outcome,
 } from '../engine/engine';
-import { cycleSlot } from '../puzzles/vision';
-import { GATE_HINT_AFTER, isGateWord } from '../puzzles/gate';
+import { cycleSlot, emptyVision } from '../puzzles/vision';
+import { isGateWord } from '../puzzles/gate';
+import { t as uiText } from './text';
 import { esc, byId } from './dom';
 import { toast } from './toast';
 import { renderTabs, renderView, type Ctx } from './views';
@@ -24,40 +26,60 @@ import { initTitle } from '../fx/title';
 import { initFlash } from '../fx/flash';
 
 export class App {
-  private state: GameState = createInitialState();
+  private state: GameState;
   private gateTries = 0;
+  private readonly saver: Autosaver;
 
   constructor(
     private readonly root: HTMLElement,
     private readonly content: Content,
     private readonly store: Store,
-  ) {}
+  ) {
+    this.state = createInitialState(content.story.startScene);
+    this.saver = new Autosaver({ storyId: content.story.id, local: store });
+  }
+
+  private get story(): Content['story'] {
+    return this.content.story;
+  }
 
   async boot(): Promise<void> {
-    this.root.innerHTML = shellHtml();
-    const raw = await this.store.load();
+    document.title = this.story.title;
+    this.root.innerHTML = shellHtml(this.story);
+    const rec = await this.store.load(this.story.id);
+    const raw = rec?.state;
     const sceneId =
       typeof raw === 'object' && raw !== null && 'scene' in raw
         ? String((raw as { scene: unknown }).scene)
-        : START_SCENE;
+        : this.story.startScene;
     await this.safeEnsure(sceneId);
-    await this.safeEnsure(START_SCENE);
-    this.state = migrateState(raw, (id) => Boolean(this.content.scenes[id]));
+    await this.safeEnsure(this.story.startScene);
+    this.state = migrateState(raw, {
+      startScene: this.story.startScene,
+      isKnownScene: (id) => Boolean(this.content.scenes[id]),
+    });
     this.bind();
     initEye();
     initDarkness(byId('view'));
     initTitle({
-      active: () => this.state.gate === 2 && Boolean(this.state.notesSeen.n1),
+      title: this.story.title,
+      awayTitle: this.story.fx.awayTitle,
+      active: () =>
+        this.state.gate === 2 && Boolean(this.state.notesSeen[this.story.fx.startAfterNote]),
       alreadyNoticed: () => this.state.awayNoticed,
       onNotice: () => {
         this.state = { ...this.state, awayNoticed: true };
         this.save();
-        toast('Поки тебе не було, книга сама перегорнулася на іншу сторінку.');
+        toast(this.story.fx.awayToast);
       },
     });
     initFlash({
       active: () => this.state.gate === 2 && this.state.view === 'story',
       pressure: () => this.state.pressure,
+    });
+    window.addEventListener('pagehide', () => void this.saver.flush());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) void this.saver.flush();
     });
     this.show();
   }
@@ -71,7 +93,7 @@ export class App {
   }
 
   private save(): void {
-    void this.store.save(this.state);
+    this.saver.schedule(this.state);
   }
 
   private ctx(): Ctx {
@@ -124,7 +146,7 @@ export class App {
       })
       .join(' ');
     byId('paper').innerHTML =
-      `<div class="num">${esc(note.num)} · <span id="clueCount">знайдено доказів: ${got} з ${mine.length}</span></div><p class="how">Торкайся речень, які можуть бути доказами.</p>${parts}<span class="curse">Розплата — не за горами</span>`;
+      `<div class="num">${esc(note.num)} · <span id="clueCount">${esc(uiText(this.content, 'noteCount', { found: got, total: mine.length }))}</span></div><p class="how">${esc(uiText(this.content, 'noteHow'))}</p>${parts}<span class="curse">${esc(uiText(this.content, 'noteCurse'))}</span>`;
     byId('ovNote').classList.add('on');
     byId('ovNote').scrollTop = 0;
     this.save();
@@ -139,18 +161,19 @@ export class App {
     byId('fCode').addEventListener('submit', (e) => {
       e.preventDefault();
       const value = byId<HTMLInputElement>('iCode').value;
-      if (isGateWord(value)) {
+      const g = this.story.gate;
+      if (isGateWord(value, g.accepted)) {
         this.state = { ...this.state, gate: 1 };
         this.show();
         return;
       }
       this.gateTries += 1;
-      if (this.gateTries >= GATE_HINT_AFTER) byId('gatePage').classList.add('reveal');
+      if (this.gateTries >= g.hintAfter) byId('gatePage').classList.add('reveal');
       byId('eCode').textContent = !value.trim()
-        ? 'Впиши слово.'
-        : this.gateTries >= GATE_HINT_AFTER
-          ? 'Подивись на перші літери рядків — вони складаються в слово.'
-          : 'Не те. Читай не рядки, а їхній початок.';
+        ? g.emptyMsg
+        : this.gateTries >= g.hintAfter
+          ? g.revealMsg
+          : g.wrongMsg;
     });
     byId('bTake').onclick = () => {
       this.state = { ...this.state, gate: 2 };
@@ -171,7 +194,7 @@ export class App {
       if (e.key === 'Escape') this.closeNote();
     });
     byId('bReset').onclick = () => {
-      this.state = { ...createInitialState(), gate: 2 };
+      this.state = { ...createInitialState(this.story.startScene), gate: 2 };
       this.render();
       scrollTo(0, 0);
     };
@@ -202,7 +225,7 @@ export class App {
     if (t.closest('#vzGo')) {
       const out = solveVision(this.content, this.state);
       if (out.state.scene !== this.state.scene)
-        out.state = { ...out.state, vision: [-1, -1, -1, -1] };
+        out.state = { ...out.state, vision: emptyVision(out.state.vision.length) };
       return this.apply(out);
     }
 
@@ -227,8 +250,11 @@ export class App {
     if (!r.label) return;
     this.state = r.state;
     sp.classList.add('hl');
-    byId('clueCount').textContent = `знайдено доказів: ${r.found} з ${r.total}`;
-    toast(`Доказ: ${r.label}`);
+    byId('clueCount').textContent = uiText(this.content, 'noteCount', {
+      found: r.found,
+      total: r.total,
+    });
+    toast(uiText(this.content, 'clueToast', { label: r.label }));
     this.save();
   }
 }

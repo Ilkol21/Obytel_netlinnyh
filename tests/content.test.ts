@@ -3,7 +3,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { validateContent } from '../src/engine/validate';
 import { ART_IDS } from '../src/art/sketches';
-import { loadContent } from './helpers';
+import { loadContent, storyDir } from './helpers';
 
 describe('контент вступу і глав 1–5', () => {
   const content = loadContent();
@@ -13,9 +13,7 @@ describe('контент вступу і глав 1–5', () => {
   });
 
   it('кожна глава з chapters.json має файл і навпаки', () => {
-    const files = readdirSync(join(__dirname, '..', 'content', 'chapters')).map((f) =>
-      f.replace('.json', ''),
-    );
+    const files = readdirSync(join(storyDir, 'chapters')).map((f) => f.replace('.json', ''));
     expect(files.sort()).toEqual(content.index.map((c) => c.id).sort());
   });
 
