@@ -54,25 +54,41 @@ docs/prototype.html — робочий прототип (вступ і глав�
 
 - Vite + TypeScript (strict). Без важких фреймворків (за потреби — Preact). Деплой: Vercel.
 - Структура:
-  - src/engine — сцени, переходи, інвентар, умови (need/give/once), стан
+  - src/engine — сцени, переходи, інвентар, умови (need/give/once), стан (stateVersion, міграції), валідація
   - src/puzzles — видіння, хронологія, допит, зіставлення, дошка
-  - src/ui — вкладки, оверлеї, тости
+  - src/ui — вкладки, оверлеї, тости, панель «Профіль»; chrome.ts — службові рядки, не з історії
   - src/fx — темрява/світло, око, заголовок вкладки, спалахи
-  - src/store — інтерфейс Store; LocalStore зараз, SupabaseStore пізніше
+  - src/store — інтерфейс Store; LocalStore (гість), SupabaseStore (акаунт), злиття (merge), автозбереження
+  - src/sync — reconcile (перенесення прогресу після входу), CloudSession, синхронізація налаштувань
+  - src/auth — Supabase Auth (Google, лист із посиланням); вхід необов'язковий
+  - src/settings — налаштування гравця (розмір тексту, «без спалахів і різких ефектів»)
   - src/art — SVG-ескізи сцен
-  - src/types.ts — типи контенту
-  - content/chapters/chNN.json — сцени глав; content/notes.json, cases.json, clues.json,
-    people.json, phone.json, mysteries.json
-  - supabase/ — міграції й Edge Functions (пізніше)
+  - src/types.ts — типи контенту; src/config.ts — STORY_ID
+  - content/stories/<id>/ — уся історія: story.json (назва, акровірш, обкладинка, вкладки, ефекти,
+    рядки інтерфейсу), chapters.json, chapters/chNN.json, notes.json, cases.json, clues.json,
+    people.json, phone.json, mysteries.json. Зараз одна історія: obitel (платформи історій немає)
+  - supabase/migrations — profiles, saves, RLS; Edge Functions (пізніше)
+- **У src/ немає назв, текстів і id історії** — усе з content/stories/<id>. Страж-тест
+  tests/nostory.test.ts падає, якщо рядок зі story.json або id сцени потрапив у код (навіть у коментар).
+  Службові рядки профілю/входу живуть у src/ui/chrome.ts.
 - Контент вантажити через fetch по главах (щоб платні глави потім перенести в захищене сховище).
-- Валідувати контент (zod або власна перевірка) — тест падає, якщо сцена посилається на
-  неіснуючу сцену/доказ/справу.
-- Стан гри з версією (stateVersion) і міграціями. Будь-який невалідний/старий стан → безпечний
-  старт, а не порожній екран. localStorage — тільки в try/catch.
+- Валідувати контент (власна перевірка src/engine/validate.ts) — тест падає, якщо сцена посилається
+  на неіснуючу сцену/доказ/справу, а story.json не має потрібних ключів.
+- Стан гри з версією (stateVersion) і реєстром міграцій (MIGRATIONS у engine/state.ts: ключ — версія,
+  З якої мігруємо). Змінюєш схему стану — піднімай STATE_VERSION і додавай міграцію з тестом.
+  Будь-який невалідний/старий/майбутній стан → безпечний старт, а не порожній екран.
+  localStorage — тільки в try/catch.
+- Збереження: автозбереження після кожної дії (debounce, flush на pagehide). Гість — LocalStore;
+  після входу локальний прогрес переноситься в акаунт: новіший (updated_at) перемагає, а при різниці
+  прогресу ≥ ASK_DIFF (store/merge.ts) гравця питають. Хмара відкривається автозбереженню лише
+  після успішного злиття. Час зміни в хмарі ставить сервер (тригер).
+- Supabase: ключі лише через .env (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY; шаблон — .env.example).
+  Без них гра працює як гість. Міграції в supabase/migrations; RLS: користувач бачить лише своє.
+- Налаштування гравця не входять у стан гри; локально й у profiles.settings. Нові ефекти (спалахи,
+  затемнення, мерехтіння) мають поважати налаштування «без спалахів і різких ефектів» (data-calm).
 - Тости: pointer-events:none (інакше перекривають кнопки).
-- ESLint + Prettier, Vitest для логіки рушія.
-- Пізніше: Supabase (Auth, таблиці profiles, saves(state jsonb), purchases, events, RLS),
-  оплата через Edge Function + webhook, PWA.
+- ESLint + Prettier, Vitest для логіки рушія, збережень і злиття.
+- Пізніше: таблиці purchases, events, оплата через Edge Function + webhook, PWA.
 
 ## Як працювати
 
