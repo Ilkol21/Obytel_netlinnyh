@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { reconcile, type AskInfo } from '../src/sync/reconcile';
-import { SupabaseStore, type SaveRow, type SavesApi } from '../src/store/supabaseStore';
+import { NeonStore, type SaveRow, type SavesApi } from '../src/store/neonStore';
 import { LocalStore } from '../src/store/localStore';
 import { createInitialState } from '../src/engine/state';
 import { ASK_DIFF } from '../src/store/merge';
@@ -57,18 +57,18 @@ const setup = () => {
   return {
     api,
     local: new LocalStore(() => storage),
-    cloud: new SupabaseStore('user-1', api),
+    cloud: new NeonStore('user-1', api),
   };
 };
 const never = async (): Promise<'local' | 'cloud'> => {
   throw new Error('питати не мали');
 };
 
-describe('SupabaseStore', () => {
+describe('NeonStore', () => {
   it('повертає серверний час і ізолює користувачів та історії', async () => {
     const api = new FakeApi();
-    const a = new SupabaseStore('a', api);
-    const b = new SupabaseStore('b', api);
+    const a = new NeonStore('a', api);
+    const b = new NeonStore('b', api);
     const rec = await a.save('s', game(1), 1);
     expect(rec.updatedAt).toBe(api.clock);
     expect((await a.load('s'))?.updatedAt).toBe(api.clock);
@@ -81,7 +81,7 @@ describe('SupabaseStore', () => {
   it('пошкоджений рядок → null, збій мережі прокидається', async () => {
     const api = new FakeApi();
     api.rows.set('a/s', { state: 'не об’єкт', updated_at: '2026-01-01T00:00:00Z' });
-    const store = new SupabaseStore('a', api);
+    const store = new NeonStore('a', api);
     expect(await store.load('s')).toBeNull();
     api.fail = true;
     await expect(store.load('s')).rejects.toThrow('мережа');
@@ -91,7 +91,7 @@ describe('SupabaseStore', () => {
   it('некоректний час → 0', async () => {
     const api = new FakeApi();
     api.rows.set('a/s', { state: { x: 1 }, updated_at: 'ніколи' });
-    expect((await new SupabaseStore('a', api).load('s'))?.updatedAt).toBe(0);
+    expect((await new NeonStore('a', api).load('s'))?.updatedAt).toBe(0);
   });
 });
 

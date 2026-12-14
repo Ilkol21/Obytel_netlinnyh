@@ -1,4 +1,4 @@
-import type { SupabaseClient, User } from '@supabase/supabase-js';
+import type { NeonClient } from './client';
 
 export interface AuthUser {
   id: string;
@@ -12,53 +12,83 @@ export interface AuthService {
   /** Підписка на вхід/вихід; повертає функцію відписки. */
   onChange(cb: (user: AuthUser | null) => void): () => void;
   signInGoogle(): Promise<void>;
-  /** Лист із посиланням для входу (без пароля). */
-  signInEmail(email: string): Promise<void>;
+  /** Надсилає на пошту одноразовий код входу. */
+  sendEmailCode(email: string): Promise<void>;
+  /** Підтверджує код і входить. */
+  verifyEmailCode(email: string, code: string): Promise<void>;
   signOut(): Promise<void>;
 }
 
-const toUser = (u: User | null | undefined): AuthUser | null =>
-  u
-    ? {
-        id: u.id,
-        email: u.email ?? undefined,
-        name: (u.user_metadata?.full_name as string | undefined) ?? undefined,
-      }
-    : null;
+interface RawUser {
+  id: string;
+  email?: string | null;
+  name?: string | null;
+}
 
-export class SupabaseAuth implements AuthService {
-  constructor(private readonly client: SupabaseClient) {}
+const toUser = (u: RawUser | null | undefined): AuthUser | null =>
+  u ? { id: u.id, email: u.email ?? undefined, name: u.name || undefined } : null;
+
+/** Neon Auth (Managed Better Auth) через @neon/neon-js. */
+export class NeonAuth implements AuthService {
+  private listeners = new Set<(user: AuthUser | null) => void>();
+
+  constructor(private readonly client: NeonClient) {
+    // Після OAuth-редіректу сторінка перезавантажується, тож важливо перевіряти й при поверненні на вкладку.
+    if (typeof document !== 'undefined')
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) void this.refresh();
+      });
+  }
 
   async current(): Promise<AuthUser | null> {
     const { data } = await this.client.auth.getSession();
-    return toUser(data.session?.user);
+    return toUser(data?.user as RawUser | undefined);
   }
 
   onChange(cb: (user: AuthUser | null) => void): () => void {
-    const { data } = this.client.auth.onAuthStateChange((_event, session) =>
-      cb(toUser(session?.user)),
-    );
-    return () => data.subscription.unsubscribe();
+    this.listeners.add(cb);
+    return () => this.listeners.delete(cb);
+  }
+
+  private async refresh(): Promise<void> {
+    let user: AuthUser | null;
+    try {
+      user = await this.current();
+    } catch {
+      return;
+    }
+    this.emit(user);
+  }
+
+  private emit(user: AuthUser | null): void {
+    this.listeners.forEach((cb) => cb(user));
   }
 
   async signInGoogle(): Promise<void> {
-    const { error } = await this.client.auth.signInWithOAuth({
+    const { error } = await this.client.auth.signIn.social({
       provider: 'google',
-      options: { redirectTo: location.origin + location.pathname },
+      callbackURL: location.origin + location.pathname,
     });
     if (error) throw new Error(error.message);
   }
 
-  async signInEmail(email: string): Promise<void> {
-    const { error } = await this.client.auth.signInWithOtp({
+  async sendEmailCode(email: string): Promise<void> {
+    const { error } = await this.client.auth.emailOtp.sendVerificationOtp({
       email,
-      options: { emailRedirectTo: location.origin + location.pathname },
+      type: 'sign-in',
     });
     if (error) throw new Error(error.message);
+  }
+
+  async verifyEmailCode(email: string, code: string): Promise<void> {
+    const { error } = await this.client.auth.signIn.emailOtp({ email, otp: code });
+    if (error) throw new Error(error.message);
+    await this.refresh();
   }
 
   async signOut(): Promise<void> {
     const { error } = await this.client.auth.signOut();
     if (error) throw new Error(error.message);
+    this.emit(null);
   }
 }

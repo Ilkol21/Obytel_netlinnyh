@@ -7,7 +7,7 @@ export interface SaveRow {
   updated_at: string;
 }
 
-/** Тонкий шар над таблицею saves; справжня реалізація — supabaseApi.ts, у тестах — фейк. */
+/** Тонкий шар над таблицею saves; справжня реалізація — neonApi.ts, у тестах — фейк. */
 export interface SavesApi {
   fetch(userId: string, storyId: string): Promise<SaveRow | null>;
   upsert(userId: string, storyId: string, state: GameState): Promise<SaveRow>;
@@ -20,7 +20,7 @@ const toMs = (iso: string): number => {
 };
 
 /** Збереження в акаунті. Час зміни фіксує сервер (тригер), клієнтський `updatedAt` ігнорується. */
-export class SupabaseStore implements Store {
+export class NeonStore implements Store {
   constructor(
     private readonly userId: string,
     private readonly api: SavesApi,

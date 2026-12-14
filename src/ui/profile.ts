@@ -9,8 +9,10 @@ export interface ProfileView {
   cloudAvailable: boolean;
   user: AuthUser | null;
   status: SyncStatus;
-  /** Повідомлення про результат входу (лист надіслано / помилка) */
+  /** Повідомлення про результат входу (код надіслано / помилка) */
   notice: string;
+  /** Пошта, на яку надіслано код; null — крок введення пошти */
+  codeFor: string | null;
   settingsHtml: string;
 }
 
@@ -29,7 +31,7 @@ export function renderProfile(v: ProfileView): string {
     const who = v.user.name ?? v.user.email ?? '';
     account = `<p>${esc(CHROME.signedAs)} <b>${esc(who)}</b></p><p class="sub" role="status">${esc(STATUS_TEXT[v.status])}</p><div class="ch">${v.status === 'offline' ? `<button data-act="retry">${esc(CHROME.retry)}</button>` : ''}<button data-act="signout">${esc(CHROME.signOut)}</button></div>`;
   } else {
-    account = `<p class="sub">${esc(CHROME.guestInfo)}</p><div class="ch"><button data-act="google">${esc(CHROME.google)}</button></div><form class="code" id="fEmail"><input id="iEmail" type="email" autocomplete="email" inputmode="email" placeholder="${esc(CHROME.emailLabel)}" aria-label="${esc(CHROME.emailLabel)}" required><button>${esc(CHROME.emailSend)}</button></form>`;
+    account = `<p class="sub">${esc(CHROME.guestInfo)}</p><div class="ch"><button data-act="google">${esc(CHROME.google)}</button></div>${v.codeFor === null ? `<form class="code" id="fEmail"><input id="iEmail" type="email" autocomplete="email" inputmode="email" placeholder="${esc(CHROME.emailLabel)}" aria-label="${esc(CHROME.emailLabel)}" required><button>${esc(CHROME.emailSend)}</button></form>` : `<form class="code" id="fCodeIn"><input id="iOtp" inputmode="numeric" autocomplete="one-time-code" placeholder="${esc(CHROME.codeLabel)}" aria-label="${esc(CHROME.codeLabel)}" required><button>${esc(CHROME.codeSubmit)}</button></form>`}`;
   }
   const notice = v.notice ? `<p class="sub" role="status">${esc(v.notice)}</p>` : '';
   return `<h2 class="vh">${esc(CHROME.profile)}</h2>${account}${notice}${v.settingsHtml}<button class="close" data-act="close">${esc(CHROME.close)}</button>`;

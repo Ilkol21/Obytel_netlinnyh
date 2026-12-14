@@ -58,16 +58,16 @@ docs/prototype.html — робочий прототип (вступ і глав�
   - src/puzzles — видіння, хронологія, допит, зіставлення, дошка
   - src/ui — вкладки, оверлеї, тости, панель «Профіль»; chrome.ts — службові рядки, не з історії
   - src/fx — темрява/світло, око, заголовок вкладки, спалахи
-  - src/store — інтерфейс Store; LocalStore (гість), SupabaseStore (акаунт), злиття (merge), автозбереження
+  - src/store — інтерфейс Store; LocalStore (гість), NeonStore (акаунт), злиття (merge), автозбереження
   - src/sync — reconcile (перенесення прогресу після входу), CloudSession, синхронізація налаштувань
-  - src/auth — Supabase Auth (Google, лист із посиланням); вхід необов'язковий
+  - src/auth — Neon Auth через @neon/neon-js (Google, код із листа); вхід необов'язковий
   - src/settings — налаштування гравця (розмір тексту, «без спалахів і різких ефектів»)
   - src/art — SVG-ескізи сцен
   - src/types.ts — типи контенту; src/config.ts — STORY_ID
   - content/stories/<id>/ — уся історія: story.json (назва, акровірш, обкладинка, вкладки, ефекти,
     рядки інтерфейсу), chapters.json, chapters/chNN.json, notes.json, cases.json, clues.json,
     people.json, phone.json, mysteries.json. Зараз одна історія: obitel (платформи історій немає)
-  - supabase/migrations — profiles, saves, RLS; Edge Functions (пізніше)
+  - neon/migrations — profiles, saves, RLS (Neon Data API); серверні функції (пізніше)
 - **У src/ немає назв, текстів і id історії** — усе з content/stories/<id>. Страж-тест
   tests/nostory.test.ts падає, якщо рядок зі story.json або id сцени потрапив у код (навіть у коментар).
   Службові рядки профілю/входу живуть у src/ui/chrome.ts.
@@ -82,8 +82,13 @@ docs/prototype.html — робочий прототип (вступ і глав�
   після входу локальний прогрес переноситься в акаунт: новіший (updated_at) перемагає, а при різниці
   прогресу ≥ ASK_DIFF (store/merge.ts) гравця питають. Хмара відкривається автозбереженню лише
   після успішного злиття. Час зміни в хмарі ставить сервер (тригер).
-- Supabase: ключі лише через .env (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY; шаблон — .env.example).
-  Без них гра працює як гість. Міграції в supabase/migrations; RLS: користувач бачить лише своє.
+- Бекенд — Neon: Postgres + Neon Auth (Managed Better Auth) + Data API з RLS. Клієнт — @neon/neon-js
+  (нова назва пакета; старий @neondatabase/neon-js — застаріла бета). Supabase не використовується.
+  Ключі лише через .env (VITE_NEON_DATABASE_URL або пара VITE_NEON_AUTH_URL + VITE_NEON_DATA_API_URL;
+  шаблон — .env.example). Без них гра працює як гість.
+  Міграції — neon/migrations; їх запускають ПІСЛЯ ввімкнення Data API з «Use Neon Auth» (звідти
+  роль authenticated і функція auth.user_id()). RLS: `auth.user_id() = user_id`; user_id — text,
+  бо auth.user_id() повертає text. Гранти лише ролі authenticated; після змін схеми — «Refresh schema cache».
 - Налаштування гравця не входять у стан гри; локально й у profiles.settings. Нові ефекти (спалахи,
   затемнення, мерехтіння) мають поважати налаштування «без спалахів і різких ефектів» (data-calm).
 - Тости: pointer-events:none (інакше перекривають кнопки).

@@ -1,7 +1,14 @@
--- Збереження прогресу та профілі гравців. Кожен користувач бачить лише своє (RLS).
+-- Збереження прогресу та профілі гравців для Neon (Data API + Neon Auth).
+--
+-- ПЕРЕД ЗАПУСКОМ: у Neon Console на потрібній гілці увімкніть Data API з опцією «Use Neon Auth».
+-- Тоді з'являються роль `authenticated` і функція `auth.user_id()`, на які спирається цей файл.
+-- Після виконання натисніть «Refresh schema cache» на сторінці Data API.
+--
+-- `auth.user_id()` повертає ідентифікатор користувача з JWT Neon Auth як `text`,
+-- тому user_id — text (не uuid). Зовнішнього ключа на таблиці Neon Auth немає навмисно.
 
 create table public.profiles (
-  id uuid primary key references auth.users (id) on delete cascade,
+  id text primary key default (auth.user_id()),
   display_name text,
   settings jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now(),
@@ -9,7 +16,7 @@ create table public.profiles (
 );
 
 create table public.saves (
-  user_id uuid not null references auth.users (id) on delete cascade,
+  user_id text not null default (auth.user_id()),
   story_id text not null,
   state jsonb not null,
   updated_at timestamptz not null default now(),
@@ -38,51 +45,27 @@ create trigger saves_set_updated_at
   before insert or update on public.saves
   for each row execute function public.set_updated_at();
 
--- Профіль створюється автоматично при реєстрації.
-create function public.handle_new_user()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  insert into public.profiles (id, display_name)
-  values (
-    new.id,
-    coalesce(new.raw_user_meta_data ->> 'full_name', split_part(new.email, '@', 1))
-  )
-  on conflict (id) do nothing;
-  return new;
-end;
-$$;
-
-create trigger on_auth_user_created
-  after insert on auth.users
-  for each row execute function public.handle_new_user();
-
--- RLS: анонімний доступ закрито, автентифікований бачить лише свої рядки.
+-- RLS: рядок належить тому, чий id у JWT. Прав для ролі `anonymous` не видаємо.
 alter table public.profiles enable row level security;
 alter table public.saves enable row level security;
 
-revoke all on public.profiles from anon;
-revoke all on public.saves from anon;
 grant select, insert, update, delete on public.profiles to authenticated;
 grant select, insert, update, delete on public.saves to authenticated;
 
 create policy "profiles: select own" on public.profiles
-  for select to authenticated using (auth.uid() = id);
+  for select to authenticated using (auth.user_id() = id);
 create policy "profiles: insert own" on public.profiles
-  for insert to authenticated with check (auth.uid() = id);
+  for insert to authenticated with check (auth.user_id() = id);
 create policy "profiles: update own" on public.profiles
-  for update to authenticated using (auth.uid() = id) with check (auth.uid() = id);
+  for update to authenticated using (auth.user_id() = id) with check (auth.user_id() = id);
 create policy "profiles: delete own" on public.profiles
-  for delete to authenticated using (auth.uid() = id);
+  for delete to authenticated using (auth.user_id() = id);
 
 create policy "saves: select own" on public.saves
-  for select to authenticated using (auth.uid() = user_id);
+  for select to authenticated using (auth.user_id() = user_id);
 create policy "saves: insert own" on public.saves
-  for insert to authenticated with check (auth.uid() = user_id);
+  for insert to authenticated with check (auth.user_id() = user_id);
 create policy "saves: update own" on public.saves
-  for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  for update to authenticated using (auth.user_id() = user_id) with check (auth.user_id() = user_id);
 create policy "saves: delete own" on public.saves
-  for delete to authenticated using (auth.uid() = user_id);
+  for delete to authenticated using (auth.user_id() = user_id);

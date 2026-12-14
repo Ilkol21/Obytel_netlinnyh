@@ -1,9 +1,9 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { NeonClient } from '../auth/client';
 import type { GameState } from '../types';
-import type { SavesApi, SaveRow } from './supabaseStore';
+import type { SavesApi, SaveRow } from './neonStore';
 
-/** Справжній доступ до таблиці saves. Безпеку забезпечує RLS (див. supabase/migrations). */
-export function supabaseSavesApi(client: SupabaseClient): SavesApi {
+/** Справжній доступ до таблиці saves через Data API. Безпеку забезпечують grants і RLS (neon/migrations). */
+export function neonSavesApi(client: NeonClient): SavesApi {
   return {
     async fetch(userId, storyId): Promise<SaveRow | null> {
       const { data, error } = await client

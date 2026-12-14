@@ -1,4 +1,4 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
+import type { NeonClient } from '../auth/client';
 
 export interface ProfileRow {
   settings: unknown;
@@ -11,7 +11,7 @@ export interface ProfileApi {
   save(userId: string, settings: unknown): Promise<ProfileRow>;
 }
 
-export function supabaseProfileApi(client: SupabaseClient): ProfileApi {
+export function neonProfileApi(client: NeonClient): ProfileApi {
   return {
     async fetch(userId) {
       const { data, error } = await client

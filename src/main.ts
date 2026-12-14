@@ -2,21 +2,21 @@ import './styles.css';
 import { App, type CloudDeps } from './ui/app';
 import { LocalStore } from './store/localStore';
 import { loadBase } from './engine/loader';
-import { createSupabase } from './auth/client';
-import { SupabaseAuth } from './auth/auth';
-import { SupabaseStore } from './store/supabaseStore';
-import { supabaseSavesApi } from './store/supabaseApi';
-import { supabaseProfileApi } from './settings/profileApi';
+import { createNeon } from './auth/client';
+import { NeonAuth } from './auth/auth';
+import { NeonStore } from './store/neonStore';
+import { neonSavesApi } from './store/neonApi';
+import { neonProfileApi } from './settings/profileApi';
 import { CHROME } from './ui/chrome';
 
 function cloudDeps(): CloudDeps | null {
-  const client = createSupabase();
+  const client = createNeon();
   if (!client) return null;
-  const api = supabaseSavesApi(client);
+  const api = neonSavesApi(client);
   return {
-    auth: new SupabaseAuth(client),
-    makeStore: (id) => new SupabaseStore(id, api),
-    profiles: supabaseProfileApi(client),
+    auth: new NeonAuth(client),
+    makeStore: (id) => new NeonStore(id, api),
+    profiles: neonProfileApi(client),
   };
 }
 

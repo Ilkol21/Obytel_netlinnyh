@@ -51,6 +51,8 @@ export class App {
   private readonly saver: Autosaver;
   private session: CloudSession | null = null;
   private notice = '';
+  /** Пошта, на яку надіслано код входу (другий крок) */
+  private codeFor: string | null = null;
   private readonly localSettings = new LocalSettings();
   private settings: Settings = defaultSettings();
   private settingsAt = 0;
@@ -121,7 +123,7 @@ export class App {
     await this.startCloud();
   }
 
-  /** Вхід необов'язковий: без ключів Supabase гра працює як гість. */
+  /** Вхід необов'язковий: без ключів Neon гра працює як гість. */
   private async startCloud(): Promise<void> {
     if (!this.cloud) return;
     this.session = new CloudSession({
@@ -167,6 +169,7 @@ export class App {
       user: this.session?.user ?? null,
       status: this.session?.status ?? 'idle',
       notice: this.notice,
+      codeFor: this.codeFor,
       settingsHtml: this.settingsHtml(),
     });
     byId('ovProfile').classList.add('on');
@@ -257,17 +260,35 @@ export class App {
     }
   }
 
+  /** Вхід листом у два кроки: пошта → код із листа. */
   private async onEmailSubmit(e: Event): Promise<void> {
     e.preventDefault();
-    const email = byId<HTMLInputElement>('iEmail').value.trim();
-    if (!/^\S+@\S+\.\S+$/.test(email)) this.notice = CHROME.emailBad;
-    else
-      try {
-        await this.cloud?.auth.signInEmail(email);
-        this.notice = CHROME.emailSent;
-      } catch {
-        this.notice = CHROME.authFail;
-      }
+    const auth = this.cloud?.auth;
+    if (!auth) return;
+    if (this.codeFor === null) {
+      const email = byId<HTMLInputElement>('iEmail').value.trim();
+      if (!/^\S+@\S+\.\S+$/.test(email)) this.notice = CHROME.emailBad;
+      else
+        try {
+          await auth.sendEmailCode(email);
+          this.codeFor = email;
+          this.notice = CHROME.emailSent;
+        } catch {
+          this.notice = CHROME.authFail;
+        }
+    } else {
+      const code = byId<HTMLInputElement>('iOtp').value.trim();
+      if (!code) this.notice = CHROME.codeBad;
+      else
+        try {
+          await auth.verifyEmailCode(this.codeFor, code);
+          this.codeFor = null;
+          this.notice = '';
+          return; // подальше оновлення профілю зробить CloudSession
+        } catch {
+          this.notice = CHROME.codeWrong;
+        }
+    }
     this.openProfile();
   }
 
@@ -376,6 +397,7 @@ export class App {
     byId('cNote').onclick = () => this.closeNote();
     document.getElementById('bProfile')?.addEventListener('click', () => {
       this.notice = '';
+      this.codeFor = null;
       this.openProfile();
     });
     byId('profile').addEventListener('click', (e) => void this.onProfileClick(e));

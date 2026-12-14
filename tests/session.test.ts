@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CloudSession } from '../src/sync/session';
 import type { AuthService, AuthUser } from '../src/auth/auth';
-import { SupabaseStore, type SaveRow, type SavesApi } from '../src/store/supabaseStore';
+import { NeonStore, type SaveRow, type SavesApi } from '../src/store/neonStore';
 import { LocalStore } from '../src/store/localStore';
 import { createInitialState } from '../src/engine/state';
 import type { GameState } from '../src/types';
@@ -24,7 +24,8 @@ class FakeAuth implements AuthService {
     return () => (this.cb = null);
   }
   async signInGoogle(): Promise<void> {}
-  async signInEmail(): Promise<void> {}
+  async sendEmailCode(): Promise<void> {}
+  async verifyEmailCode(): Promise<void> {}
   async signOut(): Promise<void> {
     this.user = null;
   }
@@ -64,7 +65,7 @@ function setup() {
   let changes = 0;
   const session = new CloudSession({
     auth,
-    makeStore: (id) => new SupabaseStore(id, api),
+    makeStore: (id) => new NeonStore(id, api),
     local,
     storyId: 's',
     migrate: () => ({ startScene: START }),

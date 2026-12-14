@@ -7,7 +7,7 @@ export interface SaveRecord {
   updatedAt: number;
 }
 
-/** Сховище прогресу. LocalStore — гість; SupabaseStore — акаунт. */
+/** Сховище прогресу. LocalStore — гість; NeonStore — акаунт. */
 export interface Store {
   /** null — збереження немає або воно недоступне/пошкоджене. */
   load(storyId: string): Promise<SaveRecord | null>;
