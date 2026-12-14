@@ -5,4 +5,5 @@ docs/book.pdf
 .env
 .env.*
 !.env.example
+!.env.production
 .vercel
